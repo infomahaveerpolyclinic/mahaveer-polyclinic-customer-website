@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Sun,
@@ -16,6 +16,9 @@ import {
   Heart,
   Activity,
   Stethoscope,
+  AlertCircle,
+  CheckCircle2,
+  LoaderCircle,
 } from "lucide-react";
 import { api, setCSRF } from "./api";
 import { Home, DoctorCards, TestCards, MedicineCards } from "./Home";
@@ -23,6 +26,7 @@ import { Auth, Booking, LabBooking, PatientArea } from "./Portal";
 import { Button, Field, Modal, ErrorBox, Empty, PageTitle, go } from "./UI";
 import "./style.css";
 import "./connected.css";
+import "./compact.css";
 function Logo() {
   return (
     <a
@@ -54,7 +58,11 @@ const accountPages = [
 function App() {
   const [page, setPage] = useState(location.hash.slice(1) || "home"),
     [data, setData] = useState(null),
-    [medicines, setMedicines] = useState([]),
+    [medicines, setMedicines] = useState(null),
+    [catalogLoading, setCatalogLoading] = useState(true),
+    [medicineLoading, setMedicineLoading] = useState(true),
+    [medicineError, setMedicineError] = useState(""),
+    [itemActions, setItemActions] = useState({}),
     [user, setUser] = useState(null),
     [checking, setChecking] = useState(true),
     [error, setError] = useState(""),
@@ -66,26 +74,40 @@ function App() {
     [lab, setLab] = useState(null),
     [request, setRequest] = useState(null),
     [privacy, setPrivacy] = useState(false),
-    [toast, setToast] = useState(""),
+    [toast, setToast] = useState(null),
     [theme, setTheme] = useState(localStorage.getItem("mpc_theme") || "light"),
     [cookie, setCookie] = useState(localStorage.getItem("mpc_cookies") || ""),
     [progress, setProgress] = useState(0),
     [refreshKey, setRefreshKey] = useState(0);
-  const notify = (s) => setToast(s);
+  const notify = (message, kind = "success") => setToast({ message, kind });
   const settings = data?.settings || {};
-  async function load() {
-    try {
-      const [d, m] = await Promise.all([
-        api("/public/catalog"),
-        api("/public/medicines"),
-      ]);
-      setData(d);
-      setMedicines(m);
-      setError("");
-    } catch (e) {
-      setError(e.message);
-    }
-  }
+  const catalogRequest = useRef(null);
+  const pendingActions = useRef(new Set());
+  const load = useCallback(() => {
+    catalogRequest.current?.abort();
+    const current = new AbortController();
+    catalogRequest.current = current;
+    setCatalogLoading(true);
+    setMedicineLoading(true);
+    api("/public/catalog", { signal: current.signal })
+      .then((catalog) => {
+        if (!current.signal.aborted) {
+          setData(catalog);
+          setError("");
+        }
+      })
+      .catch((err) => { if (!current.signal.aborted) setError(err.message); })
+      .finally(() => { if (!current.signal.aborted) setCatalogLoading(false); });
+    api("/public/medicines", { signal: current.signal })
+      .then((stock) => {
+        if (!current.signal.aborted) {
+          setMedicines(stock);
+          setMedicineError("");
+        }
+      })
+      .catch((err) => { if (!current.signal.aborted) setMedicineError(err.message); })
+      .finally(() => { if (!current.signal.aborted) setMedicineLoading(false); });
+  }, []);
   async function loadUser() {
     try {
       const r = await api("/patient/me");
@@ -99,22 +121,28 @@ function App() {
       setChecking(false);
     }
   }
-  useEffect(() => {
-    load();
-    loadUser();
-    const t = setInterval(() => {
-      if (!document.hidden) load();
-    }, 60000);
-    return () => clearInterval(t);
-  }, []);
+  useEffect(() => { loadUser(); }, []);
 
   useEffect(() => {
     document.documentElement.dataset.page = page;
-    if (["pharmacy", "contact", "lab-tests", "doctors", "physio", "search"].includes(page)) load();
-    return () => {
-      if (document.documentElement.dataset.page === page) delete document.documentElement.dataset.page;
-    };
   }, [page]);
+
+  useEffect(() => {
+    if (checking) return;
+    const revalidate = () => { if (!document.hidden) load(); };
+    load();
+    const timer = setInterval(revalidate, 60000);
+    window.addEventListener("focus", revalidate);
+    window.addEventListener("pageshow", revalidate);
+    document.addEventListener("visibilitychange", revalidate);
+    return () => {
+      clearInterval(timer);
+      catalogRequest.current?.abort();
+      window.removeEventListener("focus", revalidate);
+      window.removeEventListener("pageshow", revalidate);
+      document.removeEventListener("visibilitychange", revalidate);
+    };
+  }, [page, user?.user?.id, checking, load]);
   useEffect(() => {
     const f = () => {
       setPage(location.hash.slice(1) || "home");
@@ -141,7 +169,7 @@ function App() {
   }, [page]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(""), 6500);
+    const t = setTimeout(() => setToast(null), 6500);
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
@@ -169,46 +197,58 @@ function App() {
   }
   const book = (id) => requireAuth(() => setBooking(id || 0));
   const chooseLab = (id) => requireAuth(() => setLab(id || 0));
-  async function add(id) {
+  function runItemAction(id, action, task) {
     requireAuth(async () => {
+      const key = action + ":" + id;
+      if (pendingActions.current.has(key)) return;
+      pendingActions.current.add(key);
+      setItemActions((current) => ({ ...current, [key]: true }));
       try {
-        const cart = await api("/patient/cart");
-        const old = cart.find((i) => Number(i.id) === Number(id));
-        await api("/patient/cart/" + id, {
-          method: "PUT",
-          body: { quantity: Math.min(100, (old?.quantity || 0) + 1) },
+        await task();
+        setRefreshKey((value) => value + 1);
+      } catch (error) {
+        notify(error.message, "error");
+      } finally {
+        pendingActions.current.delete(key);
+        setItemActions((current) => {
+          const next = { ...current };
+          delete next[key];
+          return next;
         });
-        setRefreshKey((v) => v + 1);
-        notify("Added to your cart.");
-      } catch (e) {
-        notify(e.message);
       }
     });
   }
-  async function save(id) {
-    requireAuth(async () => {
-      try {
-        await api("/patient/wishlist/" + id, {
-          method: "PUT",
-          body: { saved: true },
-        });
-        setRefreshKey((v) => v + 1);
-        notify("Saved to your wishlist.");
-      } catch (e) {
-        notify(e.message);
-      }
+  function add(id) {
+    runItemAction(id, "add", async () => {
+      const cart = await api("/patient/cart");
+      const old = cart.find((item) => Number(item.id) === Number(id));
+      await api("/patient/cart/" + id, {
+        method: "PUT",
+        body: { quantity: Math.min(100, (old?.quantity || 0) + 1) },
+      });
+      notify("Added to your cart.");
+    });
+  }
+  function save(id) {
+    runItemAction(id, "save", async () => {
+      await api("/patient/wishlist/" + id, {
+        method: "PUT",
+        body: { saved: true },
+      });
+      notify("Saved to your wishlist.");
     });
   }
   async function signOut() {
     try {
       await api("/patient/logout", { method: "POST" });
       setCSRF("");
+      catalogRequest.current?.abort();
+      setData(null);
+      setMedicines(null);
       setUser(null);
-      // Remove any authenticated QA-only catalogue rows from guest UI.
-      await load();
       go("home");
     } catch (e) {
-      notify(e.message);
+      notify(e.message, "error");
     }
   }
   const ask = (service, initial = "") => setRequest({ service, initial });
@@ -222,9 +262,19 @@ function App() {
     );
   const doctors = data?.doctors || [],
     tests = data?.tests || [];
+  const listing = {
+    doctors: ["Doctors", "Search by name, specialty or qualification"],
+    "lab-tests": ["Laboratory tests", "Search by test name, category or code"],
+    pharmacy: ["Pharmacy", "Search medicines"],
+    physio: ["Physiotherapy", "Search physiotherapists"],
+    search: ["Search clinic services", "Search doctors, tests or medicines"],
+  }[page];
   return (
     <>
-      <a className="skip-link" href="#main">
+      <a className="skip-link" href="#main" onClick={(event) => {
+        event.preventDefault();
+        document.getElementById("main")?.focus();
+      }}>
         Skip to content
       </a>
       <div className="scroll-progress" style={{ width: progress + "%" }} />
@@ -302,15 +352,16 @@ function App() {
             </Button>
           )}
         </div>
-        {!data && !error && (
-          <div className="loading-line" role="status">
-            Connecting to your clinic…
+        {!data && !error && (checking || catalogLoading) && page !== "home" && page !== "pharmacy" && (
+          <div className="content loading-line" role="status">
+            <LoaderCircle size={17} className="spin" aria-hidden="true" /> Connecting to your clinic…
           </div>
         )}
         {page === "home" && (
           <Home
             data={data}
-            medicines={medicines}
+            medicines={medicines || []}
+            itemActions={itemActions}
             book={book}
             lab={chooseLab}
             add={add}
@@ -318,39 +369,21 @@ function App() {
             ask={ask}
           />
         )}
-        {["doctors", "lab-tests", "pharmacy", "physio", "search"].includes(
-          page,
-        ) && (
+        {listing && (
           <div className="content listing-page">
-            <PageTitle
-              tag={
-                page === "physio"
-                  ? "MOVEMENT. STRENGTH. EVERYDAY LIFE."
-                  : "FIND YOUR CARE"
-              }
-              title={
-                {
-                  doctors: "Meet your care team.",
-                  "lab-tests": "A clearer picture of your health.",
-                  pharmacy: "Your everyday pharmacy.",
-                  physio: "Move toward a better everyday.",
-                  search: "What can we help you find?",
-                }[page]
-              }
-            >
-              {page === "physio"
-                ? "Assessment, a personal plan and progress you can follow. Book an available physiotherapist below."
-                : "Browse current services, prices and availability from the clinic."}
-            </PageTitle>
-            <div className="search-field">
-              <Search size={19} />
-              <input
-                aria-label="Search doctors, tests or medicines"
-                placeholder="Search doctors, tests, medicines…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+            <header className="listing-tools">
+              <PageTitle title={listing[0]} />
+              <label className="search-field">
+                <Search size={17} aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label={listing[1]}
+                  placeholder={listing[1]}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </label>
+            </header>
             {page === "physio" && (
               <div className="physio-intro">
                 <img
@@ -358,12 +391,7 @@ function App() {
                   alt="Decorative joint illustration"
                 />
                 <div>
-                  <span className="eyebrow">START WITH AN ASSESSMENT</span>
-                  <h2>
-                    Care for how
-                    <br />
-                    you <em>want to move.</em>
-                  </h2>
+                    <h2>Physiotherapy assessments</h2>
                   <p>
                     Discuss movement, mobility and recovery goals with your
                     physiotherapist. Available programs and appointments are
@@ -386,11 +414,11 @@ function App() {
                 </div>
               </div>
             )}
-            {["doctors", "physio", "search"].includes(page) && (
+            {data && ["doctors", "physio", "search"].includes(page) && (
               <>
-                <h2 className="listing-title">
+                {page !== "doctors" && <h2 className="listing-title">
                   {page === "physio" ? "Physiotherapists" : "Doctors"}
-                </h2>
+                </h2>}
                 <DoctorCards
                   doctors={filtered(
                     page === "physio"
@@ -404,9 +432,9 @@ function App() {
                 />
               </>
             )}
-            {["lab-tests", "search"].includes(page) && (
+            {data && ["lab-tests", "search"].includes(page) && (
               <>
-                <h2 className="listing-title">Laboratory tests</h2>
+                {page === "search" && <h2 className="listing-title">Laboratory tests</h2>}
                 <TestCards
                   tests={filtered(tests, ["name", "category", "code"])}
                   select={chooseLab}
@@ -415,8 +443,13 @@ function App() {
             )}
             {["pharmacy", "search"].includes(page) && (
               <>
-                <h2 className="listing-title">Medicines</h2>
-                <MedicineCards
+                {page === "search" && <h2 className="listing-title">Medicines</h2>}
+                <ErrorBox error={medicineError} />
+                {medicineError && <Button variant="outline small" onClick={load}>Retry pharmacy</Button>}
+                {(checking || medicineLoading) && medicines === null && (
+                  <div className="loading-line" role="status"><LoaderCircle size={17} className="spin" aria-hidden="true" /> Loading pharmacy stock…</div>
+                )}
+                {medicines !== null && <MedicineCards
                   medicines={filtered(medicines, [
                     "name",
                     "generic_name",
@@ -424,7 +457,8 @@ function App() {
                   ])}
                   add={add}
                   save={save}
-                />
+                  itemActions={itemActions}
+                />}
               </>
             )}
           </div>
@@ -626,12 +660,13 @@ function App() {
         </div>
       )}
       {toast && (
-        <div className="toast" role="status">
-          {toast}
+        <div className={"toast toast-" + toast.kind} role={toast.kind === "error" ? "alert" : "status"}>
+          {toast.kind === "error" ? <AlertCircle size={17} /> : <CheckCircle2 size={17} />}
+          {toast.message}
           <button
             className="icon-btn"
             aria-label="Dismiss"
-            onClick={() => setToast("")}
+            onClick={() => setToast(null)}
           >
             <X size={16} />
           </button>
@@ -643,10 +678,9 @@ function App() {
           receptionPhone={settings.phone || ""}
           onClose={() => setAuth(false)}
           onLogin={async () => {
-            await loadUser();
-            // Refresh catalogue with authenticated QA visibility after sign-in.
-            await load();
-            if (pending) {
+            const signedIn = await loadUser();
+            if (signedIn) notify("Signed in.");
+            if (pending && signedIn) {
               pending();
               setPending(null);
             }

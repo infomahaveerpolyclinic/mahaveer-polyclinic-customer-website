@@ -809,6 +809,7 @@ export function PatientArea({
       setVersion((v) => v + 1);
     } catch (e) {
       setErr(e.message);
+      notify(e.message, "error");
     } finally {
       setBusy(false);
     }
@@ -851,14 +852,15 @@ export function PatientArea({
   return (
     <div className="content portal-wrap">
       <PageTitle title={nav.find((n) => n[0] === page)?.[1] || "Your account"}>
-        Welcome, {user.patient?.name || user.user?.name}. Your care, connected.
+        {page === "profile" && (user.patient?.name || user.user?.name)}
       </PageTitle>
-      <div className="portal-nav">
+      <nav className="portal-nav" aria-label="Patient account pages">
         {nav.map(([key, name]) => (
           <button
             key={key}
             onClick={() => go(key)}
             className={page === key ? "active" : ""}
+            aria-current={page === key ? "page" : undefined}
           >
             {name}
           </button>
@@ -867,7 +869,7 @@ export function PatientArea({
           <LogOut size={15} />
           Sign out
         </button>
-      </div>
+      </nav>
       <ErrorBox error={error || err} />
       {!data && !error && (
         <div className="skeleton-list" role="status">

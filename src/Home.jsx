@@ -11,6 +11,7 @@ import {
   Truck,
   ChevronRight,
   ArrowRight,
+  LoaderCircle,
 } from "lucide-react";
 import { Exploded } from "./Exploded";
 import { Button, Empty, go } from "./UI";
@@ -109,7 +110,7 @@ export function TestCards({ tests, select, limit }) {
     </div>
   );
 }
-export function MedicineCards({ medicines, add, save, limit }) {
+export function MedicineCards({ medicines, add, save, limit, itemActions = {} }) {
   return (
     <div className="cards four">
       {medicines.slice(0, limit || medicines.length).map((i) => (
@@ -124,9 +125,11 @@ export function MedicineCards({ medicines, add, save, limit }) {
             <button
               className="save-heart"
               aria-label={"Save " + i.name}
+              aria-busy={itemActions["save:" + i.id] || undefined}
+              disabled={itemActions["save:" + i.id]}
               onClick={() => save(i.id)}
             >
-              ♡
+              {itemActions["save:" + i.id] ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : "♡"}
             </button>
             {i.prescription_required && (
               <span className="tag">Prescription required</span>
@@ -144,6 +147,7 @@ export function MedicineCards({ medicines, add, save, limit }) {
               <Button
                 variant="small"
                 disabled={i.sellable_stock <= 0}
+                busy={itemActions["add:" + i.id]}
                 onClick={() => add(i.id)}
               >
                 Add +
@@ -180,7 +184,7 @@ function SectionHead({ tag, title, action, onClick }) {
     </div>
   );
 }
-export function Home({ data, medicines, book, lab, add, save, ask }) {
+export function Home({ data, medicines, book, lab, add, save, ask, itemActions }) {
   const settings = data?.settings || {},
     doctors = data?.doctors || [],
     tests = data?.tests || [],
@@ -190,19 +194,11 @@ export function Home({ data, medicines, book, lab, add, save, ask }) {
       <section className="hero" id="home" data-scene>
         <div className="hero-grid content">
           <div className="hero-copy">
-            <span className="eyebrow">
-              <span className="little-line" />
-              COMPLETE CARE. ONE FAMILIAR PLACE.
-            </span>
             <h1>
-              Better care.
-              <br />
-              <em>Closer</em> to you.
+              Care close to home.
             </h1>
             <p>
-              From your first consultation to your next step in recovery.
-              Doctors, diagnostics, pharmacy and physiotherapy, together at
-              Mahaveer.
+              Book a visit, find a lab test, or view your reports and prescriptions.
             </p>
             <div className="hero-actions">
               <Button onClick={() => book()}>
@@ -212,21 +208,10 @@ export function Home({ data, medicines, book, lab, add, save, ask }) {
                 Explore our care <ArrowRight size={18} />
               </button>
             </div>
-            <div className="hero-note">
-              <ShieldCheck size={18} /> Your appointments, bills and reports in
-              one place.
-            </div>
           </div>
           <div className="hero-visual">
             <Exploded name="stethoscope" hero />
-            <span className="art-caption">
-              01 / A LITTLE CLOSER TO WELLNESS
-            </span>
           </div>
-        </div>
-        <div className="hero-bottom content">
-          <span>COMPLETE CARE. TRUSTED DIAGNOSIS. LIFELONG WELLNESS.</span>
-          <span>SCROLL TO EXPLORE ↓</span>
         </div>
       </section>
       <section className="quick-services content">
@@ -343,7 +328,7 @@ export function Home({ data, medicines, book, lab, add, save, ask }) {
           action="Browse pharmacy"
           onClick={() => go("pharmacy")}
         />
-        <MedicineCards medicines={medicines} add={add} save={save} limit={4} />
+        <MedicineCards medicines={medicines} add={add} save={save} itemActions={itemActions} limit={4} />
       </section>
       <section className="chapter physio-chapter" data-scene>
         <div className="chapter-grid content">

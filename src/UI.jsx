@@ -13,6 +13,7 @@ export function Button({ children, busy, variant = "", ...props }) {
     <button
       {...props}
       disabled={busy || props.disabled}
+      aria-busy={busy || undefined}
       className={"button " + variant + " " + (props.className || "")}
     >
       {busy && <LoaderCircle size={17} className="spin" />}
@@ -110,10 +111,9 @@ export function CopyButton({ value }) {
     </button>
   );
 }
-export function PageTitle({ tag = "YOUR CARE, CONNECTED", title, children }) {
+export function PageTitle({ title, children }) {
   return (
     <div className="page-title">
-      <span className="eyebrow">{tag}</span>
       <h1>{title}</h1>
       {children && <p>{children}</p>}
     </div>
