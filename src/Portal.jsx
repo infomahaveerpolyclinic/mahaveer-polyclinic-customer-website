@@ -48,7 +48,7 @@ export async function uploadFile(file, purpose) {
     body: { purpose, filename: file.name, data },
   });
 }
-export function Auth({ onClose, onLogin }) {
+export function Auth({ onClose, onLogin, whatsappEnabled = false, receptionPhone = "" }) {
   const [mode, setMode] = useState("login"),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -56,6 +56,10 @@ export function Auth({ onClose, onLogin }) {
     [mobile, setMobile] = useState(""),
     [sent, setSent] = useState(false);
   async function otp() {
+    if (!whatsappEnabled) {
+      setError("WhatsApp verification is not currently available. Please contact clinic reception to register or reset your password.");
+      return;
+    }
     setError("");
     setBusy(true);
     try {
@@ -207,7 +211,7 @@ export function Auth({ onClose, onLogin }) {
                   type="button"
                   variant="outline small"
                   busy={busy}
-                  disabled={!mobile}
+                  disabled={!mobile || !whatsappEnabled}
                   onClick={otp}
                 >
                   {sent ? "Resend verification code" : "Send verification code"}
@@ -225,6 +229,17 @@ export function Auth({ onClose, onLogin }) {
             </>
           )}
         </div>
+        {mode !== "login" && !whatsappEnabled && (
+          <p className="auth-provider-notice" role="status">
+            Online WhatsApp verification is temporarily unavailable. You can
+            sign in with an existing account. For new registration or password
+            help, contact {receptionPhone ? (
+              <a href={`tel:${receptionPhone}`}>clinic reception ({receptionPhone})</a>
+            ) : (
+              <a href="#contact" onClick={onClose}>clinic reception via Contact</a>
+            )}.
+          </p>
+        )}
         {mode !== "login" && (
           <p className="fine">
             By requesting a code, you agree to receive this verification message
@@ -245,7 +260,7 @@ export function Auth({ onClose, onLogin }) {
           </>
         )}
         <ErrorBox error={error} />
-        <Button busy={busy} disabled={mode !== "login" && !challenge}>
+        <Button busy={busy} disabled={mode !== "login" && (!challenge || !whatsappEnabled)}>
           {mode === "login"
             ? "Sign in"
             : mode === "reset"
@@ -495,29 +510,44 @@ export function LabBooking({ tests, initial, onClose, notify }) {
   );
 }
 function useData(path, version = 0, poll = false) {
-  const [data, setData] = useState(null),
-    [error, setError] = useState("");
+  // A profile response is an object while appointments, bills and orders return
+  // arrays. Never reuse an earlier route's payload during a tab transition.
+  const [result, setResult] = useState(null);
+  const identity = `${path}|${version}`;
   useEffect(() => {
     let alive = true;
+    let controller = new AbortController();
     const load = () =>
-      api(path)
-        .then((d) => {
-          if (alive) {
-            setData(d);
-            setError("");
+      api(path, { signal: controller.signal })
+        .then((value) => {
+          if (!alive) return;
+          const expectsList = /^\/patient\/(appointments|bills|reports|orders|cart|wishlist|prescriptions|rehab|notifications)$/.test(path);
+          const valid = expectsList
+            ? Array.isArray(value)
+            : value && typeof value === "object" && !Array.isArray(value);
+          if (!valid) {
+            setResult({ identity, error: "The clinic returned an unexpected response. Please try again." });
+            return;
           }
+          setResult({ identity, value, error: "" });
         })
-        .catch((e) => alive && setError(e.message));
+        .catch((e) => {
+          if (alive && e.name !== "AbortError")
+            setResult({ identity, error: e.message || "Unable to load these records." });
+        });
     load();
-    const timer = poll
-      ? setInterval(() => !document.hidden && load(), 15000)
-      : null;
+    const timer = poll ? setInterval(() => {
+      if (!document.hidden) load();
+    }, 15000) : null;
     return () => {
       alive = false;
+      controller.abort();
       if (timer) clearInterval(timer);
     };
-  }, [path, version, poll]);
-  return { data, error };
+  }, [path, version, poll, identity]);
+  return result?.identity === identity
+    ? { data: result.value ?? null, error: result.error || "" }
+    : { data: null, error: "" };
 }
 export function Bill({ id, settings, onClose, notify }) {
   const { data, error } = useData("/patient/bills/" + id),
@@ -844,7 +874,7 @@ export function PatientArea({
           Loading your records…
         </div>
       )}
-      {page === "profile" && data && (
+      {page === "profile" && data?.patient && data?.user && (
         <form
           className="profile-panel"
           onSubmit={(e) => {
@@ -864,7 +894,7 @@ export function PatientArea({
           }}
         >
           <div className="profile-heading">
-            <div className="profile-initial">{data.patient.name[0]}</div>
+            <div className="profile-initial">{(data.patient.name || "P")[0]}</div>
             <div>
               <h2>{data.patient.name}</h2>
               <p>
@@ -945,6 +975,14 @@ export function PatientArea({
               <p className="fine">
                 Tokens are unique per date. Queue timing may change.
               </p>
+              {a.token_number && Number(a.balance_paise) > 0 && (
+                <p className="account-balance-warning" role="status">
+                  A payment adjustment left {money(a.balance_paise)} due.
+                  Your booking is still reserved, but the remaining amount
+                  must be settled before check-in. Contact reception if you
+                  need to cancel your visit.
+                </p>
+              )}
               <div className="row-between">
                 {a.invoice_id && (
                   <Button variant="small" onClick={() => setBill(a.invoice_id)}>

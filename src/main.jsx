@@ -196,6 +196,8 @@ function App() {
       await api("/patient/logout", { method: "POST" });
       setCSRF("");
       setUser(null);
+      // Remove any authenticated QA-only catalogue rows from guest UI.
+      await load();
       go("home");
     } catch (e) {
       notify(e.message);
@@ -629,9 +631,13 @@ function App() {
       )}
       {auth && (
         <Auth
+          whatsappEnabled={settings.whatsapp_enabled === true}
+          receptionPhone={settings.phone || ""}
           onClose={() => setAuth(false)}
           onLogin={async () => {
             await loadUser();
+            // Refresh catalogue with authenticated QA visibility after sign-in.
+            await load();
             if (pending) {
               pending();
               setPending(null);
