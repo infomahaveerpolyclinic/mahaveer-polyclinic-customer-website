@@ -107,6 +107,14 @@ function App() {
     }, 60000);
     return () => clearInterval(t);
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.page = page;
+    if (["pharmacy", "contact", "lab-tests", "doctors", "physio", "search"].includes(page)) load();
+    return () => {
+      if (document.documentElement.dataset.page === page) delete document.documentElement.dataset.page;
+    };
+  }, [page]);
   useEffect(() => {
     const f = () => {
       setPage(location.hash.slice(1) || "home");
@@ -285,7 +293,7 @@ function App() {
           </div>
         </nav>
       </header>
-      <main id="main" tabIndex={-1}>
+      <main id="main" tabIndex={-1} className={"page-" + page}>
         <div className="content">
           <ErrorBox error={error} />
           {error && (

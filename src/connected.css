@@ -1624,3 +1624,275 @@ progress {
 .auth-provider-notice a { text-decoration: underline; text-underline-offset: 3px; }
 
 .account-balance-warning { border-left: 3px solid #ad8538; background: #fff7e8; padding: 12px 14px; border-radius: 5px; color: #574622; margin: 10px 0 16px; font-size: 13px; line-height: 1.6; }
+
+
+/* --- December 2026 patient portal refresh: powder blue / lavender / sunset peach --- */
+:root {
+  --powder-blue: #d9ebff;
+  --powder-blue-strong: #bcd8fb;
+  --lavender: #ece2ff;
+  --lavender-strong: #d7c0ff;
+  --sunset-peach: #ffd9ca;
+  --sunset-peach-strong: #ffc0a7;
+  --paper: #fbfcff;
+  --ink: #163d56;
+  --panel: rgba(255,255,255,0.92);
+  --muted: #617a88;
+  --line: #dde5f1;
+  --teal: #4b79a9;
+  --pale: #f1f6ff;
+}
+body {
+  background:
+    radial-gradient(circle at top left, rgba(217,235,255,0.72), transparent 34%),
+    radial-gradient(circle at top right, rgba(236,226,255,0.72), transparent 28%),
+    linear-gradient(180deg, #fcfdff 0%, #fffaf7 100%);
+}
+.nav-shell {
+  backdrop-filter: blur(14px);
+  background: rgba(251,252,255,0.88);
+}
+.nav {
+  height: 82px;
+  padding: 10px 0;
+}
+.nav-links a[aria-current="page"] {
+  position: relative;
+}
+.nav-links a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -10px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--powder-blue-strong), var(--lavender-strong));
+}
+.button {
+  border-radius: 15px;
+  background: linear-gradient(135deg, #4f87bf, #7c87d8);
+  box-shadow: 0 14px 26px rgba(79,135,191,0.16);
+}
+.button:hover {
+  background: linear-gradient(135deg, #4478ab, #6e79cf);
+}
+.button.outline, .button.light {
+  background: rgba(255,255,255,0.88);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.hero {
+  padding-top: 18px;
+  padding-bottom: 26px;
+  background: transparent;
+}
+.hero-grid {
+  min-height: 520px;
+  align-items: center;
+}
+.hero-copy {
+  padding-block: 12px;
+}
+.hero h1 {
+  font-size: clamp(3.2rem, 5vw, 5.2rem);
+}
+.hero-copy > p {
+  max-width: 520px;
+  font-size: 15.5px;
+}
+.hero-actions { margin: 22px 0 18px; gap: 16px; }
+.hero-note {
+  padding: 10px 14px;
+  border-radius: 999px;
+  width: fit-content;
+  background: rgba(255,255,255,0.72);
+  border: 1px solid rgba(84,104,142,0.08);
+}
+.hero-visual { height: 470px; }
+.hero-bottom { padding-top: 10px; }
+.section-space { padding-block: 52px; }
+.section-head { margin-bottom: 24px; }
+.section-head h2 { font-size: clamp(2rem, 3.4vw, 3rem); margin-top: 8px; }
+.quick-services {
+  margin-top: 10px;
+  margin-bottom: 20px;
+}
+.quick-services button {
+  border-radius: 22px;
+  background: rgba(255,255,255,0.86);
+  border: 1px solid rgba(84,104,142,0.10);
+  box-shadow: 0 14px 28px rgba(96,112,145,0.07);
+}
+.intro {
+  grid-template-columns: 1.1fr 1fr;
+  gap: 24px;
+  padding: 28px 28px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.92), rgba(241,246,255,0.92));
+  border: 1px solid rgba(84,104,142,0.08);
+}
+.intro h2 { font-size: clamp(2rem, 3vw, 3rem); }
+.page-title {
+  max-width: none;
+  padding: 24px 24px 18px;
+  margin: 12px 0 16px;
+  border-radius: 28px;
+  border: 1px solid rgba(84,104,142,0.10);
+  box-shadow: 0 16px 34px rgba(98,110,140,0.08);
+  background: linear-gradient(135deg, rgba(255,255,255,0.92), rgba(241,246,255,0.94));
+}
+.page-title h1 {
+  margin: 10px 0 8px;
+  font-size: clamp(2.3rem, 4.1vw, 4.4rem);
+  line-height: 1.04;
+}
+.page-title p {
+  font-size: 14px;
+  line-height: 1.65;
+  max-width: 860px;
+}
+.listing-page,
+.info-page {
+  padding-bottom: 60px;
+  min-height: auto;
+}
+.listing-title {
+  font-size: 22px;
+  margin: 18px 0 16px;
+}
+.search-field {
+  margin-bottom: 18px;
+  border-radius: 18px;
+  box-shadow: 0 12px 24px rgba(96,112,145,0.06);
+}
+.search-field input { font-size: 14px; }
+.cards { gap: 18px; }
+.care-card,
+.record-card,
+.portal-card,
+.contact-grid article,
+.about-grid,
+.physio-intro,
+.empty-state,
+.dialog,
+.account-grid > article {
+  border-radius: 24px;
+}
+.care-card,
+.record-card,
+.contact-grid article,
+.portal-card,
+.account-grid > article,
+.physio-intro,
+.about-grid {
+  background: rgba(255,255,255,0.92);
+  border: 1px solid rgba(84,104,142,0.10);
+  box-shadow: 0 14px 28px rgba(96,112,145,0.07);
+}
+.card-content { padding: 20px; }
+.card-content h3 { font-size: 18px; }
+.card-content p { margin-bottom: 10px; }
+.tag,
+.status,
+.condition-tags span,
+.delivery-note,
+.hero-bottom span,
+.fine {
+  font-size: 11px;
+}
+.tag,
+.condition-tags span {
+  border-radius: 999px;
+  padding: 5px 8px;
+}
+.error {
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fff2ef, #fff);
+  border: 1px solid rgba(190,112,98,0.20);
+  color: #9a5647;
+}
+.toast {
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f1fff7, #eef6ff);
+  border: 1px solid rgba(72,132,108,0.16);
+  box-shadow: 0 16px 34px rgba(66,90,111,0.12);
+}
+.loading-line {
+  margin-top: 12px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(217,235,255,0.68), rgba(236,226,255,0.55), rgba(255,217,202,0.56));
+  color: #38536b;
+}
+.page-doctors .page-title {
+  background: linear-gradient(135deg, rgba(217,235,255,0.95), rgba(255,255,255,0.96));
+}
+.page-lab-tests .page-title {
+  background: linear-gradient(135deg, rgba(236,226,255,0.95), rgba(255,255,255,0.96));
+}
+.page-pharmacy .page-title {
+  background: linear-gradient(135deg, rgba(255,217,202,0.90), rgba(255,255,255,0.96));
+}
+.page-physio .page-title {
+  background: linear-gradient(135deg, rgba(232,241,255,0.92), rgba(255,245,239,0.92));
+}
+.page-search .page-title,
+.page-about .page-title,
+.page-contact .page-title,
+.page-profile .page-title,
+.page-appointments .page-title,
+.page-reports .page-title,
+.page-bills .page-title,
+.page-orders .page-title,
+.page-cart .page-title,
+.page-wishlist .page-title,
+.page-prescriptions .page-title,
+.page-my-care .page-title,
+.page-notifications .page-title {
+  background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(242,247,255,0.96));
+}
+.page-pharmacy .search-field,
+.page-pharmacy .care-card .test-art {
+  background: linear-gradient(180deg, rgba(255,248,245,0.95), rgba(255,255,255,0.96));
+}
+.page-lab-tests .search-field,
+.page-lab-tests .care-card .test-art {
+  background: linear-gradient(180deg, rgba(247,243,255,0.95), rgba(255,255,255,0.96));
+}
+.page-doctors .search-field,
+.page-doctors .doctor-card .card-image,
+.page-physio .search-field,
+.page-physio .doctor-card .card-image {
+  background: linear-gradient(180deg, rgba(242,247,255,0.95), rgba(255,255,255,0.96));
+}
+.page-contact .contact-grid,
+.page-about .about-grid,
+.page-profile .account-grid,
+.page-appointments .account-grid,
+.page-reports .account-grid,
+.page-bills .account-grid,
+.page-orders .account-grid,
+.page-prescriptions .account-grid,
+.page-my-care .account-grid {
+  margin-top: 10px;
+}
+@media (max-width: 900px) {
+  .nav { height: 74px; width: min(1450px, calc(100% - 24px)); }
+  .hero-grid { min-height: 0; }
+  .hero-visual { height: 360px; }
+  .page-title { padding: 18px 18px 14px; }
+  .section-space { padding-block: 40px; }
+}
+@media (max-width: 680px) {
+  .content { width: min(1240px, calc(100% - 24px)); }
+  .hero { padding-top: 10px; }
+  .hero-copy { padding-block: 0; }
+  .hero h1 { font-size: 2.8rem; }
+  .page-title h1 { font-size: 2rem; }
+  .listing-title { font-size: 20px; }
+  .search-field { margin-bottom: 14px; }
+  .cards { gap: 14px; }
+  .tag, .status, .condition-tags span { font-size: 10px; }
+}
