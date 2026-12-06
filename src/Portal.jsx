@@ -799,8 +799,10 @@ export function PatientArea({
   const { data, error } = useData(
     path,
     version + refreshKey,
-    page === "appointments" || page === "orders",
+    ["appointments", "orders", "cart", "wishlist"].includes(page),
   );
+  const cartNeedsReview = page === "cart" && Array.isArray(data) &&
+    data.some((item) => Number(item.sellable_stock) < Number(item.quantity));
   async function run(fn) {
     setBusy(true);
     setErr("");
@@ -816,6 +818,7 @@ export function PatientArea({
   }
   async function checkout(e) {
     e.preventDefault();
+    if (busy || cartNeedsReview) return;
     const f = new FormData(e.currentTarget);
     run(async () => {
       let doc = null;
@@ -1178,6 +1181,10 @@ export function PatientArea({
                 <div>
                   <h3>{i.name}</h3>
                   <p>{money(i.selling_price_paise)} / unit</p>
+                  {Number(i.sellable_stock) < 1
+                    ? <small className="medicine-unavailable">Currently unavailable</small>
+                    : Number(i.sellable_stock) < Number(i.quantity)
+                      && <small className="medicine-unavailable">Only {i.sellable_stock} available</small>}
                   {i.prescription_required && (
                     <small>Prescription required</small>
                   )}
@@ -1186,7 +1193,8 @@ export function PatientArea({
                   label="Quantity"
                   type="number"
                   min={1}
-                  max={100}
+                  max={Math.min(100, Number(i.sellable_stock))}
+                  disabled={busy || Number(i.sellable_stock) < 1}
                   value={i.quantity}
                   onChange={(e) =>
                     run(() =>
@@ -1224,6 +1232,7 @@ export function PatientArea({
           ) : (
             <form className="checkout-panel" onSubmit={checkout}>
               <h2>Request your order.</h2>
+              {cartNeedsReview && <p className="info-box">Remove unavailable items or update quantities before requesting review.</p>}
               <p className="price">
                 Items subtotal:{" "}
                 {money(
@@ -1262,7 +1271,7 @@ export function PatientArea({
                   required={data.some((i) => i.prescription_required)}
                 />
               </Field>
-              <Button busy={busy}>Request pharmacist review</Button>
+              <Button busy={busy} disabled={cartNeedsReview}>Request pharmacist review</Button>
             </form>
           )}
         </>
@@ -1278,6 +1287,7 @@ export function PatientArea({
               />
               <h3>{i.name}</h3>
               <p>{money(i.selling_price_paise)}</p>
+              {Number(i.sellable_stock) < 1 && <small className="medicine-unavailable">Currently unavailable</small>}
               <div className="row-between">
                 <Button
                   variant="small"

@@ -27,6 +27,7 @@ import { Button, Field, Modal, ErrorBox, Empty, PageTitle, go } from "./UI";
 import "./style.css";
 import "./connected.css";
 import "./compact.css";
+import "./catalog.css";
 function Logo() {
   return (
     <a

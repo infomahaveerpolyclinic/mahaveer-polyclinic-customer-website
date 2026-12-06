@@ -1,0 +1,162 @@
+/* Catalog photos keep their original proportions, including portrait uploads. */
+.cards.doctor-directory,
+.page-doctors .listing-page .cards.doctor-directory {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr));
+  gap: 12px;
+}
+.cards.medicine-shelf,
+.page-pharmacy .listing-page .cards.medicine-shelf {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 208px), 1fr));
+  gap: 12px;
+}
+:is(.doctor-directory, .medicine-shelf) > .empty {
+  grid-column: 1 / -1;
+  padding: 22px 12px;
+  min-height: 0;
+}
+.cards.doctor-directory .doctor-card,
+.cards.medicine-shelf .medicine-card,
+.page-doctors .listing-page .doctor-directory .doctor-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 13px;
+  box-shadow: none;
+  min-width: 0;
+}
+.cards.doctor-directory .doctor-card .card-image,
+.page-doctors .listing-page .doctor-directory .doctor-card .card-image {
+  display: grid;
+  place-items: center;
+  height: clamp(192px, 21vw, 245px);
+  min-height: 0;
+  max-height: none;
+  background: linear-gradient(150deg, #e7f1fc, #f2eef9);
+}
+.cards.doctor-directory .doctor-card .card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 6px 9px;
+  object-fit: contain;
+  object-position: center;
+}
+.cards.doctor-directory .doctor-placeholder { width: 100%; }
+.cards.doctor-directory .doctor-card .card-content,
+.cards.medicine-shelf .medicine-card .card-content {
+  display: flex;
+  flex-direction: column;
+  padding: 9px 11px 10px;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.cards.doctor-directory .card-content h3,
+.cards.medicine-shelf .card-content h3 {
+  margin: 2px 0 3px;
+  font-size: 16px;
+  font-weight: 710;
+  line-height: 1.3;
+}
+.cards.doctor-directory .card-content .eyebrow {
+  font-size: 10px;
+  letter-spacing: .035em;
+  color: var(--teal);
+}
+.cards.doctor-directory .card-content p,
+.cards.medicine-shelf .card-content p {
+  font-size: 12px;
+  line-height: 1.36;
+  margin: 0 0 4px;
+}
+.cards.doctor-directory .card-content small,
+.cards.medicine-shelf .card-content small { font-size: 11px; }
+.cards.doctor-directory .row-between,
+.cards.medicine-shelf .row-between {
+  margin: auto 0 0;
+  padding-top: 6px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cards.doctor-directory .row-between strong,
+.cards.medicine-shelf .row-between strong { font-size: 14px; }
+.cards.doctor-directory .button.small,
+.cards.medicine-shelf .button.small {
+  min-height: 31px;
+  padding: 5px 9px;
+  font-size: 11px;
+  white-space: nowrap;
+  gap: 5px;
+}
+.cards.medicine-shelf .medicine-card .test-art,
+.page-pharmacy .listing-page .medicine-shelf .medicine-card .test-art {
+  display: grid;
+  place-items: center;
+  height: clamp(159px, 16vw, 198px);
+  min-height: 0;
+  background: linear-gradient(155deg, #fff3ee, #f5f3fb 76%);
+}
+.cards.medicine-shelf .medicine-card .test-art > img,
+.page-pharmacy .listing-page .medicine-shelf .medicine-card .test-art > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 9px 12px;
+  object-fit: contain;
+}
+.cards.medicine-shelf .save-heart {
+  display: grid;
+  place-items: center;
+  top: 7px;
+  right: 7px;
+  width: 32px;
+  height: 32px;
+  color: #365b89;
+}
+.medicine-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+  color: var(--muted);
+}
+.cards.medicine-shelf .medicine-stock {
+  font-size: 10px;
+  color: #2e5080;
+  border-radius: 5px;
+  background: #e7f0fe;
+  padding: 1px 4px;
+}
+.cards.medicine-shelf .medicine-stock.unavailable,
+.medicine-unavailable { color: #842f2b; background: #fff2ea; }
+.medicine-unavailable {
+  display: inline-block;
+  border-radius: 5px;
+  padding: 2px 5px;
+}
+.medicine-fulfilment, .medicine-pricing small { color: var(--muted); }
+.medicine-fulfilment { margin-top: 2px; }
+[data-theme="dark"] .cards.doctor-directory .doctor-card .card-image,
+[data-theme="dark"] .cards.medicine-shelf .medicine-card .test-art { background: var(--pale); }
+@media (max-width: 530px) {
+  .cards.doctor-directory,
+  .page-doctors .listing-page .cards.doctor-directory,
+  .cards.medicine-shelf,
+  .page-pharmacy .listing-page .cards.medicine-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .cards.doctor-directory .doctor-card .card-image,
+  .page-doctors .listing-page .doctor-directory .doctor-card .card-image {
+    height: clamp(140px, 43vw, 186px);
+  }
+  .cards.medicine-shelf .medicine-card .test-art,
+  .page-pharmacy .listing-page .medicine-shelf .medicine-card .test-art {
+    height: clamp(126px, 38vw, 166px);
+  }
+  .cards.doctor-directory .doctor-card .card-content,
+  .cards.medicine-shelf .medicine-card .card-content { padding: 7px 8px; }
+  .cards.doctor-directory .card-content h3,
+  .cards.medicine-shelf .card-content h3 { font-size: 14px; }
+}

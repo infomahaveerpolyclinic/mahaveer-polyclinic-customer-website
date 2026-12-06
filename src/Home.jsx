@@ -12,13 +12,14 @@ import {
   ChevronRight,
   ArrowRight,
   LoaderCircle,
+  Heart,
 } from "lucide-react";
 import { Exploded } from "./Exploded";
 import { Button, Empty, go } from "./UI";
 import { money } from "./api";
 export function DoctorCards({ doctors, book, limit }) {
   return (
-    <div className="cards three">
+    <div className="cards three doctor-directory">
       {doctors.slice(0, limit || doctors.length).map((d) => (
         <article className="care-card doctor-card" key={d.id}>
           <div className="card-image">
@@ -39,13 +40,10 @@ export function DoctorCards({ doctors, book, limit }) {
           <div className="card-content">
             <span className="eyebrow">{d.specialization}</span>
             <h3>{d.name}</h3>
-            <p>{d.qualification}</p>
-            <p className="muted">
-              {d.department}
-              {d.experience_years > 0
-                ? " · " + d.experience_years + " years experience"
-                : ""}
-            </p>
+            <p>{[d.qualification, d.experience_years > 0 && d.experience_years + " years experience"].filter(Boolean).join(" · ")}</p>
+            {d.department && d.department.toLowerCase() !== d.specialization?.toLowerCase() && (
+              <small className="muted">{d.department}</small>
+            )}
             <div className="row-between">
               <strong>{money(d.consultation_fee_paise)}</strong>
               <Button variant="small" onClick={() => book(d.id)}>
@@ -57,8 +55,7 @@ export function DoctorCards({ doctors, book, limit }) {
       ))}
       {!doctors.length && (
         <Empty>
-          Doctor profiles and available appointment times will appear here when
-          published by the clinic.
+          No doctors to show.
         </Empty>
       )}
     </div>
@@ -76,9 +73,9 @@ export function TestCards({ tests, select, limit }) {
               loading="lazy"
               referrerPolicy="no-referrer"
             />
-            <span className="tag">{t.category}</span>
           </div>
           <div className="card-content">
+            <span className="eyebrow">{t.category}</span>
             <h3>{t.name}</h3>
             <p>
               {t.sample_type} · {t.turnaround_hours}h typical turnaround
@@ -112,7 +109,7 @@ export function TestCards({ tests, select, limit }) {
 }
 export function MedicineCards({ medicines, add, save, limit, itemActions = {} }) {
   return (
-    <div className="cards four">
+    <div className="cards four medicine-shelf">
       {medicines.slice(0, limit || medicines.length).map((i) => (
         <article className="care-card medicine-card" key={i.id}>
           <div className="test-art">
@@ -129,21 +126,20 @@ export function MedicineCards({ medicines, add, save, limit, itemActions = {} })
               disabled={itemActions["save:" + i.id]}
               onClick={() => save(i.id)}
             >
-              {itemActions["save:" + i.id] ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : "♡"}
+              {itemActions["save:" + i.id] ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <Heart size={17} aria-hidden="true" />}
             </button>
-            {i.prescription_required && (
-              <span className="tag">Prescription required</span>
-            )}
           </div>
           <div className="card-content">
             <h3>{i.name}</h3>
-            <p>{i.generic_name || i.description}</p>
-            <small className="muted">
-              {i.unit} ·{" "}
-              {i.sellable_stock > 0 ? "In stock" : "Currently unavailable"}
-            </small>
+            {(i.generic_name || i.description) && <p>{i.generic_name || i.description}</p>}
+            <div className="medicine-meta">
+              <small className={"medicine-stock " + (i.sellable_stock > 0 ? "" : "unavailable")}>
+                {i.sellable_stock > 0 ? "In stock" : "Currently unavailable"}
+              </small>
+              {i.prescription_required && <small>Prescription required</small>}
+            </div>
             <div className="row-between">
-              <strong>{money(i.selling_price_paise)}</strong>
+              <div className="medicine-pricing"><strong>{money(i.selling_price_paise)}</strong><small> / {i.unit}</small></div>
               <Button
                 variant="small"
                 disabled={i.sellable_stock <= 0}
@@ -153,7 +149,7 @@ export function MedicineCards({ medicines, add, save, limit, itemActions = {} })
                 Add +
               </Button>
             </div>
-            <small>
+            <small className="medicine-fulfilment">
               {i.home_delivery ? "Delivery or clinic pickup" : "Clinic pickup"}
             </small>
           </div>
@@ -161,8 +157,7 @@ export function MedicineCards({ medicines, add, save, limit, itemActions = {} })
       ))}
       {!medicines.length && (
         <Empty>
-          Medicines and current stock are managed by the pharmacy. The catalog
-          will appear here when available.
+          No medicines to show.
         </Empty>
       )}
     </div>
