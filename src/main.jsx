@@ -24,10 +24,12 @@ import { api, setCSRF } from "./api";
 import { Home, DoctorCards, TestCards, MedicineCards } from "./Home";
 import { Auth, Booking, LabBooking, PatientArea } from "./Portal";
 import { Button, Field, Modal, ErrorBox, Empty, PageTitle, go } from "./UI";
+import { AboutExperience, DoctorsExperience, LabExperience, PharmacyExperience, PhysioExperience, SearchExperience } from "./CarePages";
 import "./style.css";
 import "./connected.css";
 import "./compact.css";
 import "./catalog.css";
+import "./redesign.css";
 function Logo() {
   return (
     <a
@@ -370,135 +372,12 @@ function App() {
             ask={ask}
           />
         )}
-        {listing && (
-          <div className="content listing-page">
-            <header className="listing-tools">
-              <PageTitle title={listing[0]} />
-              <label className="search-field">
-                <Search size={17} aria-hidden="true" />
-                <input
-                  type="search"
-                  aria-label={listing[1]}
-                  placeholder={listing[1]}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </label>
-            </header>
-            {page === "physio" && (
-              <div className="physio-intro">
-                <img
-                  src="/images/knee-joint.png"
-                  alt="Decorative joint illustration"
-                />
-                <div>
-                    <h2>Physiotherapy assessments</h2>
-                  <p>
-                    Discuss movement, mobility and recovery goals with your
-                    physiotherapist. Available programs and appointments are
-                    listed by the clinic.
-                  </p>
-                  <div className="condition-tags">
-                    {[
-                      "Joint & muscle discomfort",
-                      "Sports recovery",
-                      "Post-operative rehabilitation",
-                      "Posture & mobility",
-                    ].map((t) => (
-                      <span key={t}>{t}</span>
-                    ))}
-                  </div>
-                  <p className="fine">
-                    The clinician will assess which services are appropriate and
-                    available for you.
-                  </p>
-                </div>
-              </div>
-            )}
-            {data && ["doctors", "physio", "search"].includes(page) && (
-              <>
-                {page !== "doctors" && <h2 className="listing-title">
-                  {page === "physio" ? "Physiotherapists" : "Doctors"}
-                </h2>}
-                <DoctorCards
-                  doctors={filtered(
-                    page === "physio"
-                      ? doctors.filter((d) =>
-                          /physio/i.test(d.specialization + " " + d.department),
-                        )
-                      : doctors,
-                    ["name", "specialization", "qualification"],
-                  )}
-                  book={book}
-                />
-              </>
-            )}
-            {data && ["lab-tests", "search"].includes(page) && (
-              <>
-                {page === "search" && <h2 className="listing-title">Laboratory tests</h2>}
-                <TestCards
-                  tests={filtered(tests, ["name", "category", "code"])}
-                  select={chooseLab}
-                />
-              </>
-            )}
-            {["pharmacy", "search"].includes(page) && (
-              <>
-                {page === "search" && <h2 className="listing-title">Medicines</h2>}
-                <ErrorBox error={medicineError} />
-                {medicineError && <Button variant="outline small" onClick={load}>Retry pharmacy</Button>}
-                {(checking || medicineLoading) && medicines === null && (
-                  <div className="loading-line" role="status"><LoaderCircle size={17} className="spin" aria-hidden="true" /> Loading pharmacy stock…</div>
-                )}
-                {medicines !== null && <MedicineCards
-                  medicines={filtered(medicines, [
-                    "name",
-                    "generic_name",
-                    "description",
-                  ])}
-                  add={add}
-                  save={save}
-                  itemActions={itemActions}
-                />}
-              </>
-            )}
-          </div>
-        )}
-        {page === "about" && (
-          <div className="content info-page">
-            <PageTitle title="Care that comes together.">
-              Mahaveer Polyclinic
-            </PageTitle>
-            <div className="about-grid">
-              <img
-                src="/images/stethoscope.png"
-                alt="Medical care illustration"
-              />
-              <div>
-                <span className="eyebrow">
-                  COMPLETE CARE. TRUSTED DIAGNOSIS. LIFELONG WELLNESS.
-                </span>
-                <h2>
-                  A familiar place
-                  <br />
-                  for your <em>everyday care.</em>
-                </h2>
-                <p>
-                  {settings.about_text ||
-                    "Mahaveer Polyclinic brings consultations, laboratory services, pharmacy and physiotherapy together in one connected care experience. Browse the services available today, arrange your visit, and keep your records close at hand."}
-                </p>
-                <p>
-                  Our patient portal connects your booking, token, bills and
-                  reports with the clinic team. Contact us to learn more about
-                  current services and schedules.
-                </p>
-                <Button onClick={() => book()}>
-                  Plan your visit <ArrowUpRight size={17} />
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
+        {page === "doctors" && <DoctorsExperience doctors={doctors} book={book} query={search} onQuery={setSearch} />}
+        {page === "lab-tests" && <LabExperience tests={tests} select={chooseLab} query={search} onQuery={setSearch} />}
+        {page === "pharmacy" && <PharmacyExperience medicines={medicines} add={add} save={save} itemActions={itemActions} query={search} onQuery={setSearch} medicineLoading={medicineLoading} medicineError={medicineError} reload={load} />}
+        {page === "physio" && <PhysioExperience doctors={doctors} book={book} query={search} onQuery={setSearch} />}
+        {page === "search" && <SearchExperience doctors={doctors} tests={tests} medicines={medicines} book={book} select={chooseLab} add={add} save={save} itemActions={itemActions} query={search} onQuery={setSearch} medicineLoading={medicineLoading} medicineError={medicineError} reload={load} />}
+        {page === "about" && <AboutExperience settings={settings} book={book} ask={ask} />}
         {page === "contact" && (
           <div className="content info-page">
             <PageTitle title="Let’s talk about your care.">
