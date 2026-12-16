@@ -48,7 +48,12 @@ export async function uploadFile(file, purpose) {
     body: { purpose, filename: file.name, data },
   });
 }
-export function Auth({ onClose, onLogin, whatsappEnabled = false, receptionPhone = "" }) {
+export function Auth({
+  onClose,
+  onLogin,
+  whatsappEnabled = false,
+  receptionPhone = "",
+}) {
   const [mode, setMode] = useState("login"),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -57,7 +62,9 @@ export function Auth({ onClose, onLogin, whatsappEnabled = false, receptionPhone
     [sent, setSent] = useState(false);
   async function otp() {
     if (!whatsappEnabled) {
-      setError("WhatsApp verification is not currently available. Please contact clinic reception to register or reset your password.");
+      setError(
+        "WhatsApp verification is not currently available. Please contact clinic reception to register or reset your password.",
+      );
       return;
     }
     setError("");
@@ -233,11 +240,17 @@ export function Auth({ onClose, onLogin, whatsappEnabled = false, receptionPhone
           <p className="auth-provider-notice" role="status">
             Online WhatsApp verification is temporarily unavailable. You can
             sign in with an existing account. For new registration or password
-            help, contact {receptionPhone ? (
-              <a href={`tel:${receptionPhone}`}>clinic reception ({receptionPhone})</a>
+            help, contact{" "}
+            {receptionPhone ? (
+              <a href={`tel:${receptionPhone}`}>
+                clinic reception ({receptionPhone})
+              </a>
             ) : (
-              <a href="#contact" onClick={onClose}>clinic reception via Contact</a>
-            )}.
+              <a href="#contact" onClick={onClose}>
+                clinic reception via Contact
+              </a>
+            )}
+            .
           </p>
         )}
         {mode !== "login" && (
@@ -260,7 +273,10 @@ export function Auth({ onClose, onLogin, whatsappEnabled = false, receptionPhone
           </>
         )}
         <ErrorBox error={error} />
-        <Button busy={busy} disabled={mode !== "login" && (!challenge || !whatsappEnabled)}>
+        <Button
+          busy={busy}
+          disabled={mode !== "login" && (!challenge || !whatsappEnabled)}
+        >
           {mode === "login"
             ? "Sign in"
             : mode === "reset"
@@ -397,7 +413,13 @@ export function Booking({ doctors, initial, onClose, notify }) {
   );
 }
 export function LabBooking({ tests, initial, onClose, notify }) {
-  const [selected, setSelected] = useState(initial ? [Number(initial)] : []),
+  const [selected, setSelected] = useState(
+      Array.isArray(initial)
+        ? initial.map(Number)
+        : initial
+          ? [Number(initial)]
+          : [],
+    ),
     [mode, setMode] = useState("clinic"),
     [slots, setSlots] = useState([]),
     [busy, setBusy] = useState(false),
@@ -407,6 +429,15 @@ export function LabBooking({ tests, initial, onClose, notify }) {
       .then(setSlots)
       .catch((e) => setError(e.message));
   }, []);
+  const chosen = tests.filter((t) => selected.includes(Number(t.id)));
+  const home = chosen.length > 0 && chosen.every((t) => t.home_collection);
+  const ids = chosen.flatMap((t) =>
+    t.component_ids?.length ? t.component_ids : [t.id],
+  );
+  const duplicate = ids.length !== new Set(ids).size;
+  useEffect(() => {
+    if (!home) setMode("clinic");
+  }, [home]);
   async function submit(e) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -433,40 +464,67 @@ export function LabBooking({ tests, initial, onClose, notify }) {
     }
   }
   return (
-    <Modal title="Book your laboratory tests." onClose={onClose}>
+    <Modal title="Review tests & collection" onClose={onClose}>
       <form onSubmit={submit}>
         <div className="test-options">
-          {tests.map((t) => (
-            <label className="checkbox test-option" key={t.id}>
-              <input
-                type="checkbox"
-                checked={selected.includes(Number(t.id))}
-                onChange={(e) =>
-                  setSelected(
-                    e.target.checked
-                      ? [...selected, Number(t.id)]
-                      : selected.filter((x) => x !== Number(t.id)),
-                  )
-                }
-              />
-              <span>
-                <strong>{t.name}</strong>
-                <small>
-                  {t.preparation || "Ask the lab about preparation."}
-                </small>
-              </span>
-              <b>{money(t.price_paise)}</b>
-            </label>
-          ))}
+          {[...tests]
+            .sort(
+              (x, y) =>
+                Number(selected.includes(y.id)) -
+                Number(selected.includes(x.id)),
+            )
+            .map((t) => (
+              <label className="checkbox test-option" key={t.id}>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(Number(t.id))}
+                  onChange={(e) =>
+                    setSelected(
+                      e.target.checked
+                        ? [...selected, Number(t.id)]
+                        : selected.filter((x) => x !== Number(t.id)),
+                    )
+                  }
+                />
+                <span>
+                  <strong>{t.name}</strong>
+                  {t.component_ids?.length > 0 && (
+                    <small>
+                      {t.component_ids
+                        .map((id) => tests.find((x) => x.id === id)?.name)
+                        .join(", ")}
+                    </small>
+                  )}
+                  <small>
+                    {t.preparation || "Ask the lab about preparation."}
+                  </small>
+                </span>
+                <b>{money(t.price_paise)}</b>
+              </label>
+            ))}
         </div>
+        {duplicate && (
+          <ErrorBox error="A test is included twice. Remove the overlapping test or checkup." />
+        )}
+        {!home && chosen.length > 0 && (
+          <p>One or more selections require clinic collection.</p>
+        )}
         <Field label="Sample collection">
           <select value={mode} onChange={(e) => setMode(e.target.value)}>
             <option value="clinic">At the clinic</option>
-            <option value="home">At home (eligible tests only)</option>
+            <option value="home" disabled={!home}>
+              At home (eligible tests only)
+            </option>
           </select>
         </Field>
         {mode === "home" && (
           <>
+            {!slots.length && (
+              <p>
+                No home slots available. Choose clinic collection or check again
+                later.
+              </p>
+            )}
             <Field label="Available collection window">
               <select name="slot" required>
                 <option value="">Choose a time</option>
@@ -502,7 +560,15 @@ export function LabBooking({ tests, initial, onClose, notify }) {
           )}
         </p>
         <ErrorBox error={error} />
-        <Button busy={busy} disabled={!selected.length}>
+        <Button
+          busy={busy}
+          disabled={
+            !selected.length ||
+            duplicate ||
+            chosen.length !== selected.length ||
+            selected.length > 40
+          }
+        >
           Book tests
         </Button>
       </form>
@@ -521,24 +587,36 @@ function useData(path, version = 0, poll = false) {
       api(path, { signal: controller.signal })
         .then((value) => {
           if (!alive) return;
-          const expectsList = /^\/patient\/(appointments|bills|reports|orders|cart|wishlist|prescriptions|rehab|notifications)$/.test(path);
+          const expectsList =
+            /^\/patient\/(appointments|bills|reports|orders|cart|wishlist|prescriptions|rehab|notifications)$/.test(
+              path,
+            );
           const valid = expectsList
             ? Array.isArray(value)
             : value && typeof value === "object" && !Array.isArray(value);
           if (!valid) {
-            setResult({ identity, error: "The clinic returned an unexpected response. Please try again." });
+            setResult({
+              identity,
+              error:
+                "The clinic returned an unexpected response. Please try again.",
+            });
             return;
           }
           setResult({ identity, value, error: "" });
         })
         .catch((e) => {
           if (alive && e.name !== "AbortError")
-            setResult({ identity, error: e.message || "Unable to load these records." });
+            setResult({
+              identity,
+              error: e.message || "Unable to load these records.",
+            });
         });
     load();
-    const timer = poll ? setInterval(() => {
-      if (!document.hidden) load();
-    }, 15000) : null;
+    const timer = poll
+      ? setInterval(() => {
+          if (!document.hidden) load();
+        }, 15000)
+      : null;
     return () => {
       alive = false;
       controller.abort();
@@ -636,6 +714,26 @@ export function Bill({ id, settings, onClose, notify }) {
               src="/logo.svg"
               alt="Mahaveer Polyclinic"
             />
+            {data.invoice.seller && (
+              <div className="bill-seller">
+                <strong>{data.invoice.seller.name}</strong>
+                <div>
+                  {[data.invoice.seller.address, data.invoice.seller.phone]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </div>
+                <div>
+                  {[
+                    data.invoice.seller.gstin &&
+                      "GSTIN " + data.invoice.seller.gstin,
+                    data.invoice.seller.licence &&
+                      "Licence " + data.invoice.seller.licence,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </div>
+              </div>
+            )}
             <p>
               {data.invoice.voided_at && "VOID · " + data.invoice.void_reason}
             </p>
@@ -657,7 +755,21 @@ export function Bill({ id, settings, onClose, notify }) {
               <tbody>
                 {data.items.map((i) => (
                   <tr key={i.id}>
-                    <td>{i.description}</td>
+                    <td>
+                      {i.description}
+                      {data.invoice.kind === "pharmacy" && (
+                        <small style={{ display: "block" }}>
+                          {[
+                            i.hsn_code && "HSN " + i.hsn_code,
+                            i.expires_on && "Exp " + dateOnly(i.expires_on),
+                            i.mrp_paise > 0 && "MRP " + money(i.mrp_paise),
+                            "GST " + i.tax_bps / 100 + "%",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                      )}
+                    </td>
                     <td>{i.quantity}</td>
                     <td>{money(i.line_total_paise)}</td>
                   </tr>
@@ -801,7 +913,9 @@ export function PatientArea({
     version + refreshKey,
     ["appointments", "orders", "cart", "wishlist"].includes(page),
   );
-  const cartNeedsReview = page === "cart" && Array.isArray(data) &&
+  const cartNeedsReview =
+    page === "cart" &&
+    Array.isArray(data) &&
     data.some((item) => Number(item.sellable_stock) < Number(item.quantity));
   async function run(fn) {
     setBusy(true);
@@ -899,7 +1013,9 @@ export function PatientArea({
           }}
         >
           <div className="profile-heading">
-            <div className="profile-initial">{(data.patient.name || "P")[0]}</div>
+            <div className="profile-initial">
+              {(data.patient.name || "P")[0]}
+            </div>
             <div>
               <h2>{data.patient.name}</h2>
               <p>
@@ -982,10 +1098,10 @@ export function PatientArea({
               </p>
               {a.token_number && Number(a.balance_paise) > 0 && (
                 <p className="account-balance-warning" role="status">
-                  A payment adjustment left {money(a.balance_paise)} due.
-                  Your booking is still reserved, but the remaining amount
-                  must be settled before check-in. Contact reception if you
-                  need to cancel your visit.
+                  A payment adjustment left {money(a.balance_paise)} due. Your
+                  booking is still reserved, but the remaining amount must be
+                  settled before check-in. Contact reception if you need to
+                  cancel your visit.
                 </p>
               )}
               <div className="row-between">
@@ -1075,6 +1191,7 @@ export function PatientArea({
               {l.items.map((t, i) => (
                 <div className="report-result" key={i}>
                   <strong>{t.name}</strong>
+                  {t.package_name && <small> · {t.package_name}</small>}
                   {t.result !== undefined ? (
                     <>
                       <p>
@@ -1137,11 +1254,25 @@ export function PatientArea({
               <p>
                 {label(o.delivery_mode)} · {dateOnly(o.created_at)}
               </p>
+              {!o.items.length && o.prescription_document_id && (
+                <p>Prescription request</p>
+              )}
               {o.items.map((i, n) => (
                 <p key={n}>
                   {i.name} × {i.quantity}
                 </p>
               ))}
+              <details className="track-order">
+                <summary>Order history</summary>
+                <p>
+                  Requested · {dateOnly(o.created_at)} {time(o.created_at)}
+                </p>
+                {o.events?.map((e, n) => (
+                  <p key={n}>
+                    {label(e.status)} · {dateOnly(e.at)} {time(e.at)}
+                  </p>
+                ))}
+              </details>
               {o.review_note && <p className="info-box">{o.review_note}</p>}
               {o.tracking_reference && (
                 <p>
@@ -1155,7 +1286,7 @@ export function PatientArea({
                     ? "View & pay bill"
                     : "View receipt"}
                 </Button>
-              ) : (
+              ) : ["cancelled", "rejected"].includes(o.status) ? null : (
                 <p className="fine">
                   A pharmacist will check stock, pricing and any prescription
                   before creating a bill.
@@ -1180,11 +1311,24 @@ export function PatientArea({
                 />
                 <div>
                   <h3>{i.name}</h3>
-                  <p>{money(i.selling_price_paise)} / unit</p>
-                  {Number(i.sellable_stock) < 1
-                    ? <small className="medicine-unavailable">Currently unavailable</small>
-                    : Number(i.sellable_stock) < Number(i.quantity)
-                      && <small className="medicine-unavailable">Only {i.sellable_stock} available</small>}
+                  <p>
+                    {money(
+                      Number(i.selling_price_paise) +
+                        Math.round((i.selling_price_paise * i.tax_bps) / 10000),
+                    )}{" "}
+                    / {i.pack || i.unit}
+                  </p>
+                  {Number(i.sellable_stock) < 1 ? (
+                    <small className="medicine-unavailable">
+                      Currently unavailable
+                    </small>
+                  ) : (
+                    Number(i.sellable_stock) < Number(i.quantity) && (
+                      <small className="medicine-unavailable">
+                        Only {i.sellable_stock} available
+                      </small>
+                    )
+                  )}
                   {i.prescription_required && (
                     <small>Prescription required</small>
                   )}
@@ -1206,7 +1350,13 @@ export function PatientArea({
                   }
                 />
                 <strong>
-                  {money(Number(i.selling_price_paise) * i.quantity)}
+                  {money(
+                    Number(i.selling_price_paise) * i.quantity +
+                      Math.round(
+                        (i.selling_price_paise * i.quantity * i.tax_bps) /
+                          10000,
+                      ),
+                  )}
                 </strong>
                 <button
                   aria-label={"Remove " + i.name}
@@ -1232,12 +1382,23 @@ export function PatientArea({
           ) : (
             <form className="checkout-panel" onSubmit={checkout}>
               <h2>Request your order.</h2>
-              {cartNeedsReview && <p className="info-box">Remove unavailable items or update quantities before requesting review.</p>}
+              {cartNeedsReview && (
+                <p className="info-box">
+                  Remove unavailable items or update quantities before
+                  requesting review.
+                </p>
+              )}
               <p className="price">
-                Items subtotal:{" "}
+                Estimate incl. GST{" "}
                 {money(
                   data.reduce(
-                    (s, i) => s + Number(i.selling_price_paise) * i.quantity,
+                    (s, i) =>
+                      s +
+                      Number(i.selling_price_paise) * i.quantity +
+                      Math.round(
+                        (i.selling_price_paise * i.quantity * i.tax_bps) /
+                          10000,
+                      ),
                     0,
                   ),
                 )}
@@ -1250,8 +1411,13 @@ export function PatientArea({
                 <Field label="How would you like to receive it?">
                   <select name="mode">
                     <option value="pickup">Collect at the clinic</option>
-                    <option value="delivery">
-                      Door delivery (eligible items)
+                    <option
+                      value="delivery"
+                      disabled={data.some((i) => !i.home_delivery)}
+                    >
+                      {data.some((i) => !i.home_delivery)
+                        ? "Delivery unavailable for this cart"
+                        : "Door delivery"}
                     </option>
                   </select>
                 </Field>
@@ -1271,7 +1437,9 @@ export function PatientArea({
                   required={data.some((i) => i.prescription_required)}
                 />
               </Field>
-              <Button busy={busy} disabled={cartNeedsReview}>Request pharmacist review</Button>
+              <Button busy={busy} disabled={cartNeedsReview}>
+                Request pharmacist review
+              </Button>
             </form>
           )}
         </>
@@ -1287,7 +1455,11 @@ export function PatientArea({
               />
               <h3>{i.name}</h3>
               <p>{money(i.selling_price_paise)}</p>
-              {Number(i.sellable_stock) < 1 && <small className="medicine-unavailable">Currently unavailable</small>}
+              {Number(i.sellable_stock) < 1 && (
+                <small className="medicine-unavailable">
+                  Currently unavailable
+                </small>
+              )}
               <div className="row-between">
                 <Button
                   variant="small"

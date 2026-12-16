@@ -115,40 +115,6 @@ export function DoctorsExperience({ doctors, book, query, onQuery }) {
   </div>;
 }
 
-export function LabExperience({ tests, select, query, onQuery }) {
-  const [category, setCategory] = useState("All tests");
-  const categories = useMemo(() => ["All tests", ...new Set(tests.map((t) => t.category).filter(Boolean))], [tests]);
-  const visible = tests.filter((t) => (category === "All tests" || t.category === category) && matches(t, query, ["name", "category", "code", "sample_type"]));
-  return <div className="care-experience lab-experience">
-    <header className="lab-hero"><div className="content lab-hero-grid"><div className="lab-hero-copy"><Kicker>DIAGNOSTICS & LABORATORY</Kicker><h1>Clarity for <em>your next step.</em></h1><p>Explore the clinic’s published tests, see sample requirements and preparation notes, and book an eligible collection option.</p><button className="care-text-action" onClick={() => document.getElementById("lab-results")?.scrollIntoView({behavior:"smooth",block:"start"})}>Explore available tests <ArrowUpRight size={18}/></button></div><div className="lab-hero-art" aria-hidden="true"><span className="lab-hero-halo"/><img src="/images/microscope.png" alt=""/></div></div></header>
-    <section className="lab-benefits content" aria-label="What to expect">
-      <article><FlaskConical size={23}/><div><h3>Published test details</h3><p>View sample types, preparation information and current clinic prices.</p></div></article>
-      <article><Truck size={23}/><div><h3>Collection choices</h3><p>Clinic collection and eligible home visits depend on available slots.</p></div></article>
-      <article><FileCheck2 size={23}/><div><h3>Reviewed reports</h3><p>Paid, reviewed reports appear in your private patient account.</p></div></article>
-    </section>
-    <section id="lab-results" className="lab-catalog content"><div className="care-catalog-tools"><div><Kicker>YOUR TEST OPTIONS</Kicker><h2>Find a laboratory test</h2><p>Choose from the tests currently listed by the clinic.</p></div><QueryInput value={query} onChange={onQuery} placeholder="Search a test, sample or code" /></div><div className="care-chip-row" aria-label="Filter tests by category">{categories.map((c) => <button key={c} className={category===c?"active":""} onClick={() => setCategory(c)} aria-pressed={category===c}>{c}</button>)}</div><div className="care-results-label">SHOWING {visible.length} {visible.length===1?"TEST":"TESTS"}</div><TestCards tests={visible} select={select}/></section>
-    <section className="lab-process"><div className="content"><div className="care-section-heading"><div><Kicker>YOUR LAB JOURNEY</Kicker><h2>What happens <em>after you book?</em></h2></div><p>A clear overview of the typical steps. Your clinic team will explain any test-specific instructions.</p></div><div className="lab-process-grid">{[
-      ["01","Choose a test","Review published prices, preparation instructions and collection availability."],
-      ["02","Provide your sample","Visit the clinic or select an eligible home-collection slot."],
-      ["03","Clinical review","Results are reviewed through the laboratory’s approval workflow."],
-      ["04","Access the report","Once approved and fully paid, your report is available in your account."],
-    ].map(([n,title,text]) => <article key={n}><span>{n}</span><h3>{title}</h3><p>{text}</p></article>)}</div></div></section>
-    <section className="lab-assurance content"><Info size={21}/><p>Preparation differs between tests. Always follow the instructions shown for your selected test or provided by the clinic. A laboratory result should be discussed with a qualified clinician.</p><ChapterLink to="contact">Ask reception</ChapterLink></section>
-  </div>;
-}
-
-export function PharmacyExperience({ medicines, add, save, itemActions, query, onQuery, medicineLoading, medicineError, reload }) {
-  const [stockOnly, setStockOnly] = useState(false);
-  const [rxOnly, setRxOnly] = useState(false);
-  const visible = (medicines || []).filter((m) => matches(m, query, ["name", "generic_name", "description", "sku"]) && (!stockOnly || m.sellable_stock > 0) && (!rxOnly || m.prescription_required));
-  return <div className="care-experience pharmacy-experience content">
-    <header className="pharmacy-intro"><div><Kicker>EVERYDAY PHARMACY</Kicker><h1>Care essentials, <em>within reach.</em></h1><p>Browse medicine availability and prices published by Mahaveer Polyclinic. Add eligible items to your cart, then follow the pharmacy’s review and payment process.</p><button className="care-text-action" onClick={() => go("cart")}>View your cart <ArrowUpRight size={18}/></button></div><div className="pharmacy-intro-image" aria-hidden="true"><img src="/images/capsule.png" alt=""/></div></header>
-    <section className="pharmacy-stats" aria-label="Pharmacy information"><span><ShieldCheck size={19}/> Prescription checks where required</span><span><ShoppingBag size={19}/> Clinic pickup and eligible delivery</span><span><Clock3 size={19}/> Availability reflects recorded stock</span></section>
-    <section className="pharmacy-catalog"><div className="care-catalog-tools"><div><Kicker>MEDICINE CATALOG</Kicker><h2>Browse medicines</h2><p>{visible.length} matching {visible.length===1?"medicine":"medicines"}</p></div><QueryInput value={query} onChange={onQuery} placeholder="Find a medicine" /></div><div className="care-chip-row pharmacy-filters"><button type="button" aria-pressed={!stockOnly&&!rxOnly} className={!stockOnly&&!rxOnly?"active":""} onClick={() => {setStockOnly(false);setRxOnly(false);}}>All medicines</button><button type="button" aria-pressed={stockOnly} className={stockOnly?"active":""} onClick={() => setStockOnly(!stockOnly)}>In stock</button><button type="button" aria-pressed={rxOnly} className={rxOnly?"active":""} onClick={() => setRxOnly(!rxOnly)}>Prescription required</button></div><ErrorBox error={medicineError}/>{medicineError && <Button variant="outline small" onClick={reload}>Retry pharmacy</Button>}{medicineLoading && medicines===null && <p className="care-results-label">Loading current medicine stock…</p>}{medicines!==null && <MedicineCards medicines={visible} add={add} save={save} itemActions={itemActions}/>}</section>
-    <section className="pharmacy-guidance"><div className="pharmacy-guidance-title"><Kicker>BEFORE YOU ORDER</Kicker><h2>A few things <em>worth knowing.</em></h2></div><div className="pharmacy-guidance-grid"><article><span>01</span><h3>Check availability</h3><p>Stock can change as medicines are dispensed or orders are accepted.</p></article><article><span>02</span><h3>Prescription review</h3><p>Prescription medicines require appropriate review before fulfillment.</p></article><article><span>03</span><h3>Confirm your order</h3><p>Pharmacy staff verify the order and payment before preparing collection or delivery.</p></article></div></section>
-  </div>;
-}
-
 export function PhysioExperience({ doctors, book, query, onQuery }) {
   const visible = doctors.filter((d) => /physio/i.test(`${d.specialization} ${d.department}`) && matches(d, query, ["name","specialization","qualification"]));
   return <div className="care-experience physio-experience content"><header className="physio-hero"><div><Kicker>PHYSIOTHERAPY & MOVEMENT</Kicker><h1>Move with purpose. <em>Recover with care.</em></h1><p>Every recovery journey is different. Begin with an assessment, discuss your goals with a clinician and understand your options for ongoing care.</p><button className="care-text-action" onClick={() => document.getElementById("physio-team")?.scrollIntoView({behavior:"smooth"})}>Explore available clinicians <ArrowRight size={18}/></button></div><div><img src="/images/knee-joint.png" alt="Decorative illustration of a knee joint"/></div></header><section className="physio-steps"><div><span>01</span><strong>Assessment</strong><p>Discuss symptoms and mobility goals with a clinician.</p></div><div><span>02</span><strong>Your care plan</strong><p>Review an individual plan when clinically appropriate.</p></div><div><span>03</span><strong>Progress over time</strong><p>Keep visits and follow-up details together.</p></div></section><section id="physio-team" className="care-catalog-panel"><div className="care-catalog-tools"><div><Kicker>MEET THE TEAM</Kicker><h2>Physiotherapy appointments</h2></div><QueryInput value={query} onChange={onQuery} placeholder="Search physiotherapists" /></div><DoctorCards doctors={visible} book={book}/></section></div>;
@@ -158,7 +124,7 @@ export function SearchExperience({ doctors, tests, medicines, book, select, add,
   const [scope, setScope] = useState("all");
   const foundDoctors = doctors.filter((d) => matches(d, query, ["name","qualification","specialization","department"]));
   const foundTests = tests.filter((t) => matches(t, query, ["name","category","code","sample_type"]));
-  const foundMedicines = (medicines || []).filter((m) => matches(m, query, ["name","generic_name","description","sku"]));
+  const foundMedicines = (medicines || []).filter((m) => matches(m, query, ["name","generic_name","description","sku","manufacturer","category"]));
   const total = foundDoctors.length + foundTests.length + foundMedicines.length;
   const categories = [
     ["all", "All services", total, HeartPulse],

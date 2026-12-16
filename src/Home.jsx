@@ -139,7 +139,7 @@ export function MedicineCards({ medicines, add, save, limit, itemActions = {} })
               {i.prescription_required && <small>Prescription required</small>}
             </div>
             <div className="row-between">
-              <div className="medicine-pricing"><strong>{money(i.selling_price_paise)}</strong><small> / {i.unit}</small></div>
+              <div className="medicine-pricing"><strong>{money(Number(i.selling_price_paise)+Math.round(i.selling_price_paise*(i.tax_bps||0)/10000))}</strong><small> / {i.unit}</small></div>
               <Button
                 variant="small"
                 disabled={i.sellable_stock <= 0}

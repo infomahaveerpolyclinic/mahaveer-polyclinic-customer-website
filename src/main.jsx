@@ -24,12 +24,19 @@ import { api, setCSRF } from "./api";
 import { Home, DoctorCards, TestCards, MedicineCards } from "./Home";
 import { Auth, Booking, LabBooking, PatientArea } from "./Portal";
 import { Button, Field, Modal, ErrorBox, Empty, PageTitle, go } from "./UI";
-import { AboutExperience, DoctorsExperience, LabExperience, PharmacyExperience, PhysioExperience, SearchExperience } from "./CarePages";
+import {
+  AboutExperience,
+  DoctorsExperience,
+  PhysioExperience,
+  SearchExperience,
+} from "./CarePages";
 import "./style.css";
 import "./connected.css";
 import "./compact.css";
 import "./catalog.css";
 import "./redesign.css";
+import "./shop.css";
+import { Market } from "./Shop";
 function Logo() {
   return (
     <a
@@ -99,8 +106,12 @@ function App() {
           setError("");
         }
       })
-      .catch((err) => { if (!current.signal.aborted) setError(err.message); })
-      .finally(() => { if (!current.signal.aborted) setCatalogLoading(false); });
+      .catch((err) => {
+        if (!current.signal.aborted) setError(err.message);
+      })
+      .finally(() => {
+        if (!current.signal.aborted) setCatalogLoading(false);
+      });
     api("/public/medicines", { signal: current.signal })
       .then((stock) => {
         if (!current.signal.aborted) {
@@ -108,8 +119,12 @@ function App() {
           setMedicineError("");
         }
       })
-      .catch((err) => { if (!current.signal.aborted) setMedicineError(err.message); })
-      .finally(() => { if (!current.signal.aborted) setMedicineLoading(false); });
+      .catch((err) => {
+        if (!current.signal.aborted) setMedicineError(err.message);
+      })
+      .finally(() => {
+        if (!current.signal.aborted) setMedicineLoading(false);
+      });
   }, []);
   async function loadUser() {
     try {
@@ -124,7 +139,9 @@ function App() {
       setChecking(false);
     }
   }
-  useEffect(() => { loadUser(); }, []);
+  useEffect(() => {
+    loadUser();
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.page = page;
@@ -132,7 +149,9 @@ function App() {
 
   useEffect(() => {
     if (checking) return;
-    const revalidate = () => { if (!document.hidden) load(); };
+    const revalidate = () => {
+      if (!document.hidden) load();
+    };
     load();
     const timer = setInterval(revalidate, 60000);
     window.addEventListener("focus", revalidate);
@@ -225,6 +244,11 @@ function App() {
     runItemAction(id, "add", async () => {
       const cart = await api("/patient/cart");
       const old = cart.find((item) => Number(item.id) === Number(id));
+      const available = medicines?.find(
+        (i) => Number(i.id) === Number(id),
+      )?.sellable_stock;
+      if ((old?.quantity || 0) >= Math.min(100, available ?? 100))
+        throw Error("Cart already contains the available quantity.");
       await api("/patient/cart/" + id, {
         method: "PUT",
         body: { quantity: Math.min(100, (old?.quantity || 0) + 1) },
@@ -274,10 +298,14 @@ function App() {
   }[page];
   return (
     <>
-      <a className="skip-link" href="#main" onClick={(event) => {
-        event.preventDefault();
-        document.getElementById("main")?.focus();
-      }}>
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
+      >
         Skip to content
       </a>
       <div className="scroll-progress" style={{ width: progress + "%" }} />
@@ -355,11 +383,16 @@ function App() {
             </Button>
           )}
         </div>
-        {!data && !error && (checking || catalogLoading) && page !== "home" && page !== "pharmacy" && (
-          <div className="content loading-line" role="status">
-            <LoaderCircle size={17} className="spin" aria-hidden="true" /> Connecting to your clinic…
-          </div>
-        )}
+        {!data &&
+          !error &&
+          (checking || catalogLoading) &&
+          page !== "home" &&
+          page !== "pharmacy" && (
+            <div className="content loading-line" role="status">
+              <LoaderCircle size={17} className="spin" aria-hidden="true" />{" "}
+              Connecting to your clinic…
+            </div>
+          )}
         {page === "home" && (
           <Home
             data={data}
@@ -372,12 +405,69 @@ function App() {
             ask={ask}
           />
         )}
-        {page === "doctors" && <DoctorsExperience doctors={doctors} book={book} query={search} onQuery={setSearch} />}
-        {page === "lab-tests" && <LabExperience tests={tests} select={chooseLab} query={search} onQuery={setSearch} />}
-        {page === "pharmacy" && <PharmacyExperience medicines={medicines} add={add} save={save} itemActions={itemActions} query={search} onQuery={setSearch} medicineLoading={medicineLoading} medicineError={medicineError} reload={load} />}
-        {page === "physio" && <PhysioExperience doctors={doctors} book={book} query={search} onQuery={setSearch} />}
-        {page === "search" && <SearchExperience doctors={doctors} tests={tests} medicines={medicines} book={book} select={chooseLab} add={add} save={save} itemActions={itemActions} query={search} onQuery={setSearch} medicineLoading={medicineLoading} medicineError={medicineError} reload={load} />}
-        {page === "about" && <AboutExperience settings={settings} book={book} ask={ask} />}
+        {page === "doctors" && (
+          <DoctorsExperience
+            doctors={doctors}
+            book={book}
+            query={search}
+            onQuery={setSearch}
+          />
+        )}
+        {page === "lab-tests" && (
+          <Market
+            lab
+            items={tests}
+            loading={catalogLoading}
+            authorize={requireAuth}
+            notify={notify}
+            select={chooseLab}
+            query={search}
+            onQuery={setSearch}
+          />
+        )}
+        {page === "pharmacy" && (
+          <Market
+            items={medicines || []}
+            authorize={requireAuth}
+            notify={notify}
+            add={add}
+            save={save}
+            itemActions={itemActions}
+            query={search}
+            onQuery={setSearch}
+            loading={medicineLoading}
+            error={medicineError}
+            reload={load}
+          />
+        )}
+        {page === "physio" && (
+          <PhysioExperience
+            doctors={doctors}
+            book={book}
+            query={search}
+            onQuery={setSearch}
+          />
+        )}
+        {page === "search" && (
+          <SearchExperience
+            doctors={doctors}
+            tests={tests}
+            medicines={medicines}
+            book={book}
+            select={chooseLab}
+            add={add}
+            save={save}
+            itemActions={itemActions}
+            query={search}
+            onQuery={setSearch}
+            medicineLoading={medicineLoading}
+            medicineError={medicineError}
+            reload={load}
+          />
+        )}
+        {page === "about" && (
+          <AboutExperience settings={settings} book={book} ask={ask} />
+        )}
         {page === "contact" && (
           <div className="content info-page">
             <PageTitle title="Let’s talk about your care.">
@@ -540,8 +630,15 @@ function App() {
         </div>
       )}
       {toast && (
-        <div className={"toast toast-" + toast.kind} role={toast.kind === "error" ? "alert" : "status"}>
-          {toast.kind === "error" ? <AlertCircle size={17} /> : <CheckCircle2 size={17} />}
+        <div
+          className={"toast toast-" + toast.kind}
+          role={toast.kind === "error" ? "alert" : "status"}
+        >
+          {toast.kind === "error" ? (
+            <AlertCircle size={17} />
+          ) : (
+            <CheckCircle2 size={17} />
+          )}
           {toast.message}
           <button
             className="icon-btn"
