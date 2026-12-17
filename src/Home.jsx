@@ -72,10 +72,21 @@ export function TestCards({ tests, select, limit }) {
   return (
     <div className="cards three">
       {tests.slice(0, limit || tests.length).map((t) => (
-        <article className="care-card" key={t.id}>
+        <article className="care-card lab-cover" key={t.id}>
           <div className="test-art">
             <img
               src={t.image_url || "/images/sample-vial.png"}
+              onLoad={(e) => {
+                const el = e.currentTarget,
+                  ratio = el.naturalWidth / el.naturalHeight;
+                el.dataset.landscape = String(ratio >= 1.32 && ratio <= 2.2);
+              }}
+              onError={(e) => {
+                if (!e.currentTarget.dataset.fallback) {
+                  e.currentTarget.dataset.fallback = "1";
+                  e.currentTarget.src = "/images/sample-vial.png";
+                }
+              }}
               alt={t.image_url ? t.name : "Sample collection illustration"}
               loading="lazy"
               referrerPolicy="no-referrer"

@@ -25,6 +25,39 @@ const value = (i) => i.price_paise ?? taxPrice(i);
 const unique = (arr) => [...new Set(arr.filter(Boolean))];
 const isPack = (i) => !!i.component_ids?.length;
 const unit = (i) => i.pack || i.unit;
+function ServiceImage({ item, lab, detail = false }) {
+  const fallback = lab ? "/images/sample-vial.png" : "/images/capsule.png";
+  return (
+    <div className={detail ? "service-image-detail" : "shop-photo"}>
+      <img
+        key={item.image_url || fallback}
+        src={item.image_url || fallback}
+        loading={detail ? "eager" : "lazy"}
+        alt={detail ? item.name : ""}
+        referrerPolicy="no-referrer"
+        onLoad={(e) => {
+          const image = e.currentTarget;
+          const ratio = image.naturalWidth / image.naturalHeight;
+          image.dataset.landscape = String(
+            Boolean(
+              !detail &&
+              lab &&
+              item.image_url &&
+              !image.dataset.fallback &&
+              ratio >= 1.32 &&
+              ratio <= 2.2,
+            ),
+          );
+        }}
+        onError={(e) => {
+          if (e.currentTarget.dataset.fallback) return;
+          e.currentTarget.dataset.fallback = "1";
+          e.currentTarget.src = fallback;
+        }}
+      />
+    </div>
+  );
+}
 function Price({ item }) {
   const mrp = Number(item.mrp_paise || item.list_price_paise),
     current = value(item);
@@ -402,23 +435,7 @@ export function Market({
                 </button>
               )}
               <button className="market-preview" onClick={() => open(i.id)}>
-                <div className="shop-photo">
-                  <img
-                    src={
-                      i.image_url ||
-                      (lab ? "/images/sample-vial.png" : "/images/capsule.png")
-                    }
-                    loading="lazy"
-                    alt=""
-                    onError={(e) => {
-                      if (e.currentTarget.dataset.fallback) return;
-                      e.currentTarget.dataset.fallback = "1";
-                      e.currentTarget.src = lab
-                        ? "/images/sample-vial.png"
-                        : "/images/capsule.png";
-                    }}
-                  />
-                </div>
+                <ServiceImage item={i} lab={lab} />
                 <div className="market-name">
                   <small>
                     {lab
@@ -499,6 +516,7 @@ export function Market({
       {detailItem && (
         <Modal title={detailItem.name} onClose={() => open(null)}>
           <div className="market-detail">
+            <ServiceImage item={detailItem} lab={lab} detail />
             <Price item={detailItem} />
             {lab ? (
               <>
