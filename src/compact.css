@@ -128,9 +128,6 @@ main .info-page, main .listing-page, main .portal-wrap { min-height: 0; padding-
 .page-my-care .record-card { border-top: 3px solid #8db9f0; }
 .page-notifications .portal-wrap .record-grid { grid-template-columns: minmax(0, 1fr); }
 .page-cart .checkout-panel { border-top: 3px solid #f5b69e; }
-.toast { gap: 8px; padding: 8px 11px; border-radius: 8px; }
-.toast-success { border-inline-start: 4px solid #8db9f0; }
-.toast-error { background: #fff1eb; border: 1px solid #f5b69e; color: #652f41; }
 .loading-line, .skeleton-list { display: flex; align-items: center; gap: 8px; min-height: 0; padding-block: 7px; }
 .hero { min-height: auto; padding: 9px 0 10px; }
 .hero-grid { min-height: 0; gap: 14px; }

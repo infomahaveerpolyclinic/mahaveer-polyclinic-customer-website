@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef } from "react";
 import {
   X,
   Eye,
@@ -46,16 +46,22 @@ export function Password({ label = "Password", ...props }) {
     </Field>
   );
 }
+// Native modal dialogs occupy the browser's top layer, above ordinary fixed elements.
+export const DialogStack = React.createContext(null);
 export function Modal({ title, children, onClose }) {
   const ref = useRef();
-  useEffect(() => {
-    ref.current.showModal();
+  const updateDialogs = React.useContext(DialogStack);
+  React.useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    updateDialogs?.((stack) => [...stack, dialog]);
     const old = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
+      updateDialogs?.((stack) => stack.filter((node) => node !== dialog));
       document.body.style.overflow = old;
     };
-  }, []);
+  }, [updateDialogs]);
   return (
     <dialog
       ref={ref}

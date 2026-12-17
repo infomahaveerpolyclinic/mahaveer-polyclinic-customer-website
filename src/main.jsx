@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import {
   Sun,
@@ -29,7 +30,16 @@ import {
   MedicineCards,
 } from "./Home";
 import { Auth, Booking, LabBooking, PatientArea } from "./Portal";
-import { Button, Field, Modal, ErrorBox, Empty, PageTitle, go } from "./UI";
+import {
+  Button,
+  DialogStack,
+  Field,
+  Modal,
+  ErrorBox,
+  Empty,
+  PageTitle,
+  go,
+} from "./UI";
 import {
   AboutExperience,
   DoctorsExperience,
@@ -91,6 +101,7 @@ function App() {
     [request, setRequest] = useState(null),
     [privacy, setPrivacy] = useState(false),
     [toast, setToast] = useState(null),
+    [dialogs, setDialogs] = useState([]),
     [theme, setTheme] = useState(localStorage.getItem("mpc_theme") || "light"),
     [cookie, setCookie] = useState(localStorage.getItem("mpc_cookies") || ""),
     [progress, setProgress] = useState(0),
@@ -314,7 +325,7 @@ function App() {
     search: ["Search clinic services", "Search doctors, tests or medicines"],
   }[page];
   return (
-    <>
+    <DialogStack.Provider value={setDialogs}>
       <a
         className="skip-link"
         href="#main"
@@ -676,26 +687,30 @@ function App() {
           </div>
         </div>
       )}
-      {toast && (
-        <div
-          className={"toast toast-" + toast.kind}
-          role={toast.kind === "error" ? "alert" : "status"}
-        >
-          {toast.kind === "error" ? (
-            <AlertCircle size={17} />
-          ) : (
-            <CheckCircle2 size={17} />
-          )}
-          {toast.message}
-          <button
-            className="icon-btn"
-            aria-label="Dismiss"
-            onClick={() => setToast(null)}
+      {toast &&
+        createPortal(
+          <div
+            className={"toast toast-" + toast.kind}
+            role={toast.kind === "error" ? "alert" : "status"}
+            aria-atomic="true"
           >
-            <X size={16} />
-          </button>
-        </div>
-      )}
+            {toast.kind === "error" ? (
+              <AlertCircle aria-hidden="true" size={20} />
+            ) : (
+              <CheckCircle2 aria-hidden="true" size={20} />
+            )}
+            <span className="toast-message">{toast.message}</span>
+            <button
+              type="button"
+              className="toast-dismiss"
+              aria-label="Dismiss"
+              onClick={() => setToast(null)}
+            >
+              <X aria-hidden="true" size={18} />
+            </button>
+          </div>,
+          dialogs.at(-1) || document.body,
+        )}
       {auth && (
         <Auth
           whatsappEnabled={settings.whatsapp_enabled === true}
@@ -771,7 +786,7 @@ function App() {
           </Button>
         </Modal>
       )}
-    </>
+    </DialogStack.Provider>
   );
 }
 function ContactForm({ request, onClose, notify }) {
