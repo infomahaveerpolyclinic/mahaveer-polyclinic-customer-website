@@ -21,7 +21,13 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { api, setCSRF } from "./api";
-import { Home, DoctorCards, TestCards, MedicineCards } from "./Home";
+import {
+  CounterMenu,
+  Home,
+  DoctorCards,
+  TestCards,
+  MedicineCards,
+} from "./Home";
 import { Auth, Booking, LabBooking, PatientArea } from "./Portal";
 import { Button, Field, Modal, ErrorBox, Empty, PageTitle, go } from "./UI";
 import {
@@ -99,7 +105,11 @@ function App() {
     catalogRequest.current = current;
     setCatalogLoading(true);
     setMedicineLoading(true);
-    api("/public/catalog", { signal: current.signal })
+    api("/public/catalog", {
+      signal: current.signal,
+      credentials: "omit",
+      cache: "no-store",
+    })
       .then((catalog) => {
         if (!current.signal.aborted) {
           setData(catalog);
@@ -112,7 +122,11 @@ function App() {
       .finally(() => {
         if (!current.signal.aborted) setCatalogLoading(false);
       });
-    api("/public/medicines", { signal: current.signal })
+    api("/public/medicines", {
+      signal: current.signal,
+      credentials: "omit",
+      cache: "no-store",
+    })
       .then((stock) => {
         if (!current.signal.aborted) {
           setMedicines(stock);
@@ -148,7 +162,6 @@ function App() {
   }, [page]);
 
   useEffect(() => {
-    if (checking) return;
     const revalidate = () => {
       if (!document.hidden) load();
     };
@@ -164,7 +177,7 @@ function App() {
       window.removeEventListener("pageshow", revalidate);
       document.removeEventListener("visibilitychange", revalidate);
     };
-  }, [page, user?.user?.id, checking, load]);
+  }, [page, load]);
   useEffect(() => {
     const f = () => {
       setPage(location.hash.slice(1) || "home");
@@ -269,9 +282,6 @@ function App() {
     try {
       await api("/patient/logout", { method: "POST" });
       setCSRF("");
-      catalogRequest.current?.abort();
-      setData(null);
-      setMedicines(null);
       setUser(null);
       go("home");
     } catch (e) {
@@ -289,6 +299,13 @@ function App() {
     );
   const doctors = data?.doctors || [],
     tests = data?.tests || [];
+  const isPhysio = (d) =>
+    d.clinician_type
+      ? d.clinician_type === "physio"
+      : /physio/i.test([d.specialization, d.department].join(" "));
+  const generalDoctors = doctors.filter((d) => !isPhysio(d)),
+    physios = doctors.filter(isPhysio);
+  const refreshments = data?.refreshments || [];
   const listing = {
     doctors: ["Doctors", "Search by name, specialty or qualification"],
     "lab-tests": ["Laboratory tests", "Search by test name, category or code"],
@@ -385,7 +402,7 @@ function App() {
         </div>
         {!data &&
           !error &&
-          (checking || catalogLoading) &&
+          catalogLoading &&
           page !== "home" &&
           page !== "pharmacy" && (
             <div className="content loading-line" role="status">
@@ -395,7 +412,13 @@ function App() {
           )}
         {page === "home" && (
           <Home
-            data={data}
+            data={{ ...data, doctors: generalDoctors }}
+            physios={physios}
+            refreshments={refreshments}
+            loading={!data && catalogLoading}
+            medLoading={!medicines && medicineLoading}
+            medError={medicineError}
+            retry={load}
             medicines={medicines || []}
             itemActions={itemActions}
             book={book}
@@ -407,7 +430,7 @@ function App() {
         )}
         {page === "doctors" && (
           <DoctorsExperience
-            doctors={doctors}
+            doctors={generalDoctors}
             book={book}
             query={search}
             onQuery={setSearch}
@@ -417,7 +440,9 @@ function App() {
           <Market
             lab
             items={tests}
-            loading={catalogLoading}
+            loading={catalogLoading && !data}
+            error={error}
+            reload={load}
             authorize={requireAuth}
             notify={notify}
             select={chooseLab}
@@ -435,14 +460,34 @@ function App() {
             itemActions={itemActions}
             query={search}
             onQuery={setSearch}
-            loading={medicineLoading}
+            loading={medicineLoading && !medicines}
             error={medicineError}
             reload={load}
           />
         )}
+        {page === "refreshments" && (
+          <section className="content section-space counter-directory">
+            <PageTitle title="Refreshments" />
+            <p>Available at the clinic counter. Pay when you collect.</p>
+            <input
+              type="search"
+              placeholder="Search the menu"
+              aria-label="Search the menu"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {!data && catalogLoading ? (
+              <p role="status">Loading the menu…</p>
+            ) : (
+              <CounterMenu
+                items={filtered(refreshments, ["name", "category"])}
+              />
+            )}
+          </section>
+        )}
         {page === "physio" && (
           <PhysioExperience
-            doctors={doctors}
+            doctors={physios}
             book={book}
             query={search}
             onQuery={setSearch}
@@ -545,6 +590,7 @@ function App() {
           "lab-tests",
           "pharmacy",
           "physio",
+          "refreshments",
           "search",
           "about",
           "contact",
@@ -568,6 +614,7 @@ function App() {
             <a href="#lab-tests">Lab tests</a>
             <a href="#pharmacy">Pharmacy</a>
             <a href="#physio">Physiotherapy</a>
+            <a href="#refreshments">Refreshments</a>
           </div>
           <div>
             <span className="eyebrow">VISIT & CONTACT</span>

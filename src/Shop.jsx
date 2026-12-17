@@ -126,7 +126,6 @@ export function Market({
     [detail, open] = useState(null),
     [picked, pick] = useState([]),
     [rx, upload] = useState(false),
-    [limit, more] = useState(24),
     [brand, setBrand] = useState("");
   const groups = unique(
     items.map((i) => (lab ? i.audience || i.category : i.category)),
@@ -231,7 +230,6 @@ export function Market({
     setFilter("");
     onQuery("");
     order("");
-    more(24);
   };
   const options = lab
     ? [
@@ -260,7 +258,6 @@ export function Market({
                 value={query}
                 onChange={(e) => {
                   onQuery(e.target.value);
-                  more(24);
                 }}
                 placeholder={
                   lab
@@ -315,7 +312,6 @@ export function Market({
                 key={k}
                 onClick={() => {
                   setFilter(k);
-                  more(24);
                 }}
               >
                 {title}
@@ -356,7 +352,6 @@ export function Market({
                 aria-pressed={g === group}
                 onClick={() => {
                   choose(g);
-                  more(24);
                 }}
               >
                 {g || "All categories"}
@@ -394,7 +389,7 @@ export function Market({
           </div>
         )}
         <div className="market-grid">
-          {matching.slice(0, limit).map((i) => (
+          {matching.map((i) => (
             <article key={i.id} className="market-item">
               {!lab && (
                 <button
@@ -477,11 +472,6 @@ export function Market({
             </article>
           ))}
         </div>
-        {matching.length > limit && (
-          <button className="shop-add" onClick={() => more(limit + 24)}>
-            Show more
-          </button>
-        )}
         <p className="market-footnote">
           {lab
             ? "Report times are estimates. Home collection depends on available slots."

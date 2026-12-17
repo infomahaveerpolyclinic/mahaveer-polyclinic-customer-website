@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useRef } from "react";
 import {
   ArrowUpRight,
+  ChevronLeft,
   Stethoscope,
   FlaskConical,
   Pill,
@@ -40,10 +41,20 @@ export function DoctorCards({ doctors, book, limit }) {
           <div className="card-content">
             <span className="eyebrow">{d.specialization}</span>
             <h3>{d.name}</h3>
-            <p>{[d.qualification, d.experience_years > 0 && d.experience_years + " years experience"].filter(Boolean).join(" · ")}</p>
-            {d.department && d.department.toLowerCase() !== d.specialization?.toLowerCase() && (
-              <small className="muted">{d.department}</small>
-            )}
+            <p>
+              {[
+                d.qualification,
+                d.experience_years > 0 &&
+                  d.experience_years + " years experience",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            {d.department &&
+              d.department.toLowerCase() !==
+                d.specialization?.toLowerCase() && (
+                <small className="muted">{d.department}</small>
+              )}
             <div className="row-between">
               <strong>{money(d.consultation_fee_paise)}</strong>
               <Button variant="small" onClick={() => book(d.id)}>
@@ -53,11 +64,7 @@ export function DoctorCards({ doctors, book, limit }) {
           </div>
         </article>
       ))}
-      {!doctors.length && (
-        <Empty>
-          No doctors to show.
-        </Empty>
-      )}
+      {!doctors.length && <Empty>No doctors to show.</Empty>}
     </div>
   );
 }
@@ -107,7 +114,13 @@ export function TestCards({ tests, select, limit }) {
     </div>
   );
 }
-export function MedicineCards({ medicines, add, save, limit, itemActions = {} }) {
+export function MedicineCards({
+  medicines,
+  add,
+  save,
+  limit,
+  itemActions = {},
+}) {
   return (
     <div className="cards four medicine-shelf">
       {medicines.slice(0, limit || medicines.length).map((i) => (
@@ -126,20 +139,41 @@ export function MedicineCards({ medicines, add, save, limit, itemActions = {} })
               disabled={itemActions["save:" + i.id]}
               onClick={() => save(i.id)}
             >
-              {itemActions["save:" + i.id] ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <Heart size={17} aria-hidden="true" />}
+              {itemActions["save:" + i.id] ? (
+                <LoaderCircle size={15} className="spin" aria-hidden="true" />
+              ) : (
+                <Heart size={17} aria-hidden="true" />
+              )}
             </button>
           </div>
           <div className="card-content">
             <h3>{i.name}</h3>
-            {(i.generic_name || i.description) && <p>{i.generic_name || i.description}</p>}
+            {(i.generic_name || i.description) && (
+              <p>{i.generic_name || i.description}</p>
+            )}
             <div className="medicine-meta">
-              <small className={"medicine-stock " + (i.sellable_stock > 0 ? "" : "unavailable")}>
+              <small
+                className={
+                  "medicine-stock " +
+                  (i.sellable_stock > 0 ? "" : "unavailable")
+                }
+              >
                 {i.sellable_stock > 0 ? "In stock" : "Currently unavailable"}
               </small>
               {i.prescription_required && <small>Prescription required</small>}
             </div>
             <div className="row-between">
-              <div className="medicine-pricing"><strong>{money(Number(i.selling_price_paise)+Math.round(i.selling_price_paise*(i.tax_bps||0)/10000))}</strong><small> / {i.unit}</small></div>
+              <div className="medicine-pricing">
+                <strong>
+                  {money(
+                    Number(i.selling_price_paise) +
+                      Math.round(
+                        (i.selling_price_paise * (i.tax_bps || 0)) / 10000,
+                      ),
+                  )}
+                </strong>
+                <small> / {i.unit}</small>
+              </div>
               <Button
                 variant="small"
                 disabled={i.sellable_stock <= 0}
@@ -155,11 +189,7 @@ export function MedicineCards({ medicines, add, save, limit, itemActions = {} })
           </div>
         </article>
       ))}
-      {!medicines.length && (
-        <Empty>
-          No medicines to show.
-        </Empty>
-      )}
+      {!medicines.length && <Empty>No medicines to show.</Empty>}
     </div>
   );
 }
@@ -179,7 +209,64 @@ function SectionHead({ tag, title, action, onClick }) {
     </div>
   );
 }
-export function Home({ data, medicines, book, lab, add, save, ask, itemActions }) {
+function Shelf({ children, count, label, wide = false }) {
+  const ref = useRef(null);
+  if (!count) return children;
+  const move = (sign) =>
+    ref.current?.scrollBy({
+      left: sign * (ref.current.clientWidth + 16),
+      behavior: "smooth",
+    });
+  return (
+    <section
+      className={"full-shelf" + (wide ? " wide" : "")}
+      aria-label={label}
+    >
+      <div className="shelf-nav">
+        <span>
+          {label} · {count}
+        </span>
+        {count > 1 && (
+          <div>
+            <button
+              type="button"
+              aria-label={"Previous " + label}
+              onClick={() => move(-1)}
+            >
+              <ChevronLeft size={17} />
+            </button>
+            <button
+              type="button"
+              aria-label={"Next " + label}
+              onClick={() => move(1)}
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        )}
+      </div>
+      <div ref={ref} className="shelf-scroll" tabIndex={0}>
+        {children}
+      </div>
+    </section>
+  );
+}
+export function Home({
+  data,
+  medicines,
+  book,
+  lab,
+  add,
+  save,
+  ask,
+  itemActions,
+  physios,
+  refreshments,
+  loading,
+  medLoading,
+  medError,
+  retry,
+}) {
   const settings = data?.settings || {},
     doctors = data?.doctors || [],
     tests = data?.tests || [],
@@ -189,11 +276,10 @@ export function Home({ data, medicines, book, lab, add, save, ask, itemActions }
       <section className="hero" id="home" data-scene>
         <div className="hero-grid content">
           <div className="hero-copy">
-            <h1>
-              Care close to home.
-            </h1>
+            <h1>Care close to home.</h1>
             <p>
-              Book a visit, find a lab test, or view your reports and prescriptions.
+              Book a visit, find a lab test, or view your reports and
+              prescriptions.
             </p>
             <div className="hero-actions">
               <Button onClick={() => book()}>
@@ -249,7 +335,13 @@ export function Home({ data, medicines, book, lab, add, save, ask, itemActions }
           action="All doctors"
           onClick={() => go("doctors")}
         />
-        <DoctorCards doctors={doctors} book={book} limit={3} />
+        {loading ? (
+          <p role="status">Loading doctors…</p>
+        ) : (
+          <Shelf count={doctors.length} label="Doctors">
+            <DoctorCards doctors={doctors} book={book} />
+          </Shelf>
+        )}
       </section>
       <section className="chapter lab-chapter" data-scene>
         <div className="chapter-grid content">
@@ -287,7 +379,13 @@ export function Home({ data, medicines, book, lab, add, save, ask, itemActions }
           action="View all tests"
           onClick={() => go("lab-tests")}
         />
-        <TestCards tests={tests} select={lab} limit={3} />
+        {loading ? (
+          <p role="status">Loading lab tests…</p>
+        ) : (
+          <Shelf count={tests.length} label="Lab tests">
+            <TestCards tests={tests} select={lab} />
+          </Shelf>
+        )}
       </section>
       <section className="chapter pharmacy-chapter" data-scene>
         <div className="chapter-grid content">
@@ -323,7 +421,23 @@ export function Home({ data, medicines, book, lab, add, save, ask, itemActions }
           action="Browse pharmacy"
           onClick={() => go("pharmacy")}
         />
-        <MedicineCards medicines={medicines} add={add} save={save} itemActions={itemActions} limit={4} />
+        {medError && (
+          <p role="alert">
+            {medError} <button onClick={retry}>Retry pharmacy</button>
+          </p>
+        )}
+        {medLoading ? (
+          <p role="status">Loading medicines…</p>
+        ) : (
+          <Shelf count={medicines.length} label="Medicines" wide>
+            <MedicineCards
+              medicines={medicines}
+              add={add}
+              save={save}
+              itemActions={itemActions}
+            />
+          </Shelf>
+        )}
       </section>
       <section className="chapter physio-chapter" data-scene>
         <div className="chapter-grid content">
@@ -351,6 +465,19 @@ export function Home({ data, medicines, book, lab, add, save, ask, itemActions }
           </div>
         </div>
       </section>
+      {physios?.length > 0 && (
+        <section className="content section-space">
+          <SectionHead
+            tag="PHYSIOTHERAPY"
+            title="Meet the team"
+            action="All physiotherapists"
+            onClick={() => go("physio")}
+          />
+          <Shelf count={physios.length} label="Physiotherapists">
+            <DoctorCards doctors={physios} book={book} />
+          </Shelf>
+        </section>
+      )}
       <section className="content section-space">
         <SectionHead
           tag="STEPS TOWARD RECOVERY"
@@ -449,95 +576,131 @@ export function Home({ data, medicines, book, lab, add, save, ask, itemActions }
           ))}
         </div>
       </section>
-      <section className="account-band content">
-        <div>
-          <span className="eyebrow">YOUR PATIENT SPACE</span>
-          <h2>
-            Your care, <em>at a glance.</em>
-          </h2>
-          <p>
-            A quieter way to stay up to date. Choose WhatsApp updates, track
-            your appointment, and find what you need in your account.
-          </p>
-          <Button onClick={() => go("profile")}>
-            Open your account <ArrowUpRight size={18} />
-          </Button>
-        </div>
-        <div className="account-art">
-          <img
-            src="/images/stethoscope.png"
-            loading="lazy"
-            alt="Illustration of a stethoscope"
+      {refreshments?.length > 0 && (
+        <section className="content section-space">
+          <SectionHead
+            tag="REFRESHMENTS"
+            title="At the counter"
+            action="All refreshments"
+            onClick={() => go("refreshments")}
           />
-          <span>
-            <CalendarDays />
-            Appointments & tokens
-          </span>
-          <span>
-            <FlaskConical />
-            Bills & reports
-          </span>
-          <span>
-            <Pill />
-            Orders & prescriptions
-          </span>
-        </div>
-      </section>
-      <section className="faq content section-space">
-        <div>
-          <span className="eyebrow">BEFORE YOUR VISIT</span>
-          <h2>
-            A few helpful <em>answers.</em>
-          </h2>
-        </div>
-        <div>
-          {[
-            [
-              "When will I receive my token?",
-              "Your token is issued when full payment is confirmed. Online and reception visits use the same daily token counter.",
-            ],
-            [
-              "Is a UPI reference enough to confirm payment?",
-              "Reception first checks that the money has arrived. Your appointment remains pending until it is verified.",
-            ],
-            [
-              "How accurate is the queue estimate?",
-              "It is an estimate based on the patients ahead and recent consultation times. Clinical needs can change the wait.",
-            ],
-            [
-              "Where can I find my reports?",
-              "Sign in and open Reports. A report appears after review and full payment.",
-            ],
-            [
-              "Can I book for someone else?",
-              "Contact reception to register the person attending. Your online account is linked to your own verified patient profile.",
-            ],
-            [
-              "Is this an emergency service?",
-              "This website is for routine care. For an emergency, seek immediate help from local emergency services.",
-            ],
-          ].map(([q, a]) => (
-            <details key={q}>
-              <summary>
-                {q}
-                <span>+</span>
-              </summary>
-              <p>{a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-      <section className="contact-band">
-        <div className="content">
-          <span className="eyebrow">A HEALTHIER EVERYDAY STARTS HERE.</span>
-          <h2>
-            Let’s take care of <em>you.</em>
-          </h2>
-          <Button variant="light" onClick={() => book()}>
-            Book your visit <ArrowUpRight size={18} />
-          </Button>
-        </div>
-      </section>
+          <Shelf count={refreshments.length} label="Refreshments" wide>
+            <CounterMenu items={refreshments} />
+          </Shelf>
+        </section>
+      )}
+      <>
+        <section className="account-band content">
+          <div>
+            <span className="eyebrow">YOUR PATIENT SPACE</span>
+            <h2>
+              Your care, <em>at a glance.</em>
+            </h2>
+            <p>
+              A quieter way to stay up to date. Choose WhatsApp updates, track
+              your appointment, and find what you need in your account.
+            </p>
+            <Button onClick={() => go("profile")}>
+              Open your account <ArrowUpRight size={18} />
+            </Button>
+          </div>
+          <div className="account-art">
+            <img
+              src="/images/stethoscope.png"
+              loading="lazy"
+              alt="Illustration of a stethoscope"
+            />
+            <span>
+              <CalendarDays />
+              Appointments & tokens
+            </span>
+            <span>
+              <FlaskConical />
+              Bills & reports
+            </span>
+            <span>
+              <Pill />
+              Orders & prescriptions
+            </span>
+          </div>
+        </section>
+        <section className="faq content section-space">
+          <div>
+            <span className="eyebrow">BEFORE YOUR VISIT</span>
+            <h2>
+              A few helpful <em>answers.</em>
+            </h2>
+          </div>
+          <div>
+            {[
+              [
+                "When will I receive my token?",
+                "Your token is issued when full payment is confirmed. Online and reception visits use the same daily token counter.",
+              ],
+              [
+                "Is a UPI reference enough to confirm payment?",
+                "Reception first checks that the money has arrived. Your appointment remains pending until it is verified.",
+              ],
+              [
+                "How accurate is the queue estimate?",
+                "It is an estimate based on the patients ahead and recent consultation times. Clinical needs can change the wait.",
+              ],
+              [
+                "Where can I find my reports?",
+                "Sign in and open Reports. A report appears after review and full payment.",
+              ],
+              [
+                "Can I book for someone else?",
+                "Contact reception to register the person attending. Your online account is linked to your own verified patient profile.",
+              ],
+              [
+                "Is this an emergency service?",
+                "This website is for routine care. For an emergency, seek immediate help from local emergency services.",
+              ],
+            ].map(([q, a]) => (
+              <details key={q}>
+                <summary>
+                  {q}
+                  <span>+</span>
+                </summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        <section className="contact-band">
+          <div className="content">
+            <span className="eyebrow">A HEALTHIER EVERYDAY STARTS HERE.</span>
+            <h2>
+              Let’s take care of <em>you.</em>
+            </h2>
+            <Button variant="light" onClick={() => book()}>
+              Book your visit <ArrowUpRight size={18} />
+            </Button>
+          </div>
+        </section>
+      </>
     </>
+  );
+}
+
+export function CounterMenu({ items }) {
+  if (!items.length) return <Empty>No matching refreshments.</Empty>;
+  return (
+    <div className="cards four counter-items">
+      {items.map((i) => (
+        <article key={i.id} className="care-card counter-item">
+          {i.image_url && <img src={i.image_url} loading="lazy" alt="" />}
+          <div className="card-content">
+            <small>{i.category}</small>
+            <h3>{i.name}</h3>
+            <div className="row-between">
+              <strong>{money(i.price_paise)}</strong>
+              <span>{i.available ? "At the counter" : "Sold out"}</span>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
   );
 }

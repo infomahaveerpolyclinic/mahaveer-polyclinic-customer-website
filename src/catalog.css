@@ -160,3 +160,77 @@
   .cards.doctor-directory .card-content h3,
   .cards.medicine-shelf .card-content h3 { font-size: 14px; }
 }
+
+.shelf-nav button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: inherit;
+  border: 1px solid var(--line);
+}
+.shelf-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 14px;
+  font-weight: 550;
+  font-size: 15px;
+}
+.shelf-nav > div {
+  display: flex;
+  gap: 8px;
+}
+.shelf-scroll {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  padding: 0 0 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  max-width: 100%;
+}
+.full-shelf {
+  --visible: 3;
+  min-width: 0;
+  max-width: 100%;
+}
+.full-shelf.wide {
+  --visible: 4;
+}
+.full-shelf .shelf-scroll > .cards {
+  display: grid !important;
+  grid-template-columns: none !important;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% + 16px) / var(--visible) - 16px);
+  gap: 16px;
+  margin: 0;
+}
+.full-shelf .cards .care-card {
+  scroll-snap-align: start;
+  min-width: 0;
+}
+@media (max-width: 1000px) {
+  .full-shelf,
+  .full-shelf.wide {
+    --visible: 2;
+  }
+}
+@media(max-width:650px){
+  .full-shelf,
+  .full-shelf.wide {
+    --visible: 1;
+  }
+  .full-shelf .shelf-scroll > .cards {
+    grid-auto-columns: 90%;
+  }
+}
+.counter-directory input {width:min(100%,32rem);padding:14px 18px;border-radius:12px;background:var(--soft);border:1px solid var(--line);margin:12px 0 24px;color:inherit}
+.counter-directory .counter-items {display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr))}
+.counter-item img{width:100%;height:150px;object-fit:contain;background:#f7faf9;}
+.counter-item small,.counter-item span{font-size:14px;color:var(--muted)}
+.counter-item h3{font-size:18px;margin:.4rem 0 1.25rem;}
+.counter-item strong{font-size:20px}
