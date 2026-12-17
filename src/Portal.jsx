@@ -1262,6 +1262,42 @@ export function PatientArea({
                   {i.name} × {i.quantity}
                 </p>
               ))}
+              {o.status === "requested" && (
+                <div className="pending-control">
+                  {o.items[0]?.reserved_until && (
+                    <p>
+                      {Date.parse(o.items[0].reserved_until) > Date.now()
+                        ? "Stock held until " +
+                          dateOnly(o.items[0].reserved_until) +
+                          " " +
+                          time(o.items[0].reserved_until)
+                        : "Hold ended. The pharmacist will recheck availability."}
+                    </p>
+                  )}
+                  <button
+                    disabled={busy}
+                    className="text-link"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "Cancel order #" +
+                            o.id +
+                            "? Any held stock will be released.",
+                        )
+                      )
+                        run(async () => {
+                          await api("/patient/orders/" + o.id + "/cancel", {
+                            method: "POST",
+                            body: {},
+                          });
+                          notify("Order cancelled");
+                        });
+                    }}
+                  >
+                    Cancel order
+                  </button>
+                </div>
+              )}
               <details className="track-order">
                 <summary>Order history</summary>
                 <p>
@@ -1405,7 +1441,9 @@ export function PatientArea({
               </p>
               <p className="fine">
                 Final batch pricing, any tax, and availability are confirmed by
-                the pharmacist before billing. Stock is allocated on acceptance.
+                the pharmacist before billing. Placing your order holds the
+                requested packs for two hours. If the hold ends, the pharmacist
+                will recheck stock before billing.
               </p>
               <div className="form-grid">
                 <Field label="How would you like to receive it?">

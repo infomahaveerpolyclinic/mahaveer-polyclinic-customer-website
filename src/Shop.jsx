@@ -1,3 +1,16 @@
+import {
+  Stethoscope,
+  HeartPulse,
+  Pill,
+  Smile,
+  Wind,
+  ShieldPlus,
+  Activity,
+  Flower2,
+  Droplets,
+  PackageCheck,
+} from "lucide-react";
+import "./pharmacy.css";
 import React, { useState } from "react";
 import {
   Search,
@@ -138,6 +151,77 @@ function RxOrder({ close, notify }) {
     </Modal>
   );
 }
+function healthIcon(group) {
+  for (const [pattern, icon] of [
+    [/heart|cardia|blood pressure/i, HeartPulse],
+    [/diabet|sugar/i, Droplets],
+    [/oral|dental/i, Smile],
+    [/respirat|asthma/i, Wind],
+    [/cold|immun|allerg/i, ShieldPlus],
+    [/skin|hair|personal/i, Flower2],
+    [/pain|joint/i, Activity],
+  ])
+    if (pattern.test(group)) return icon;
+  return Pill;
+}
+function PharmacyBrowse({ groups, active, change, upload, account }) {
+  return (
+    <>
+      <nav className="ph-shortcuts" aria-label="Pharmacy shortcuts">
+        {[
+          [FileUp, "Upload prescription", "Send for review", upload],
+          [
+            Stethoscope,
+            "Find a doctor",
+            "View appointments",
+            () => go("doctors"),
+          ],
+          [FlaskConical, "Lab tests", "Browse checkups", () => go("lab-tests")],
+          [
+            PackageCheck,
+            "Track orders",
+            "View order history",
+            () => account("orders"),
+          ],
+        ].map(([Icon, title, desc, action]) => (
+          <button type="button" key={title} onClick={action}>
+            <Icon size={28} strokeWidth={1.6} />
+            <span>
+              {title}
+              <small>{desc}</small>
+            </span>
+            <ChevronRight size={16} />
+          </button>
+        ))}
+      </nav>
+      {!!groups.length && (
+        <section className="ph-groups">
+          <div>
+            <h2>Browse by health condition</h2>
+            {active && <button onClick={() => change("")}>Show all</button>}
+          </div>
+          <div className="ph-grid">
+            {groups.map((g) => {
+              const Icon = healthIcon(g);
+              return (
+                <button
+                  key={g}
+                  aria-pressed={g === active}
+                  onClick={() => change(g === active ? "" : g)}
+                >
+                  <span>
+                    <Icon size={24} strokeWidth={1.65} />
+                  </span>
+                  {g}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
 export function Market({
   lab = false,
   items = [],
@@ -153,6 +237,7 @@ export function Market({
   error,
   reload,
 }) {
+  const [condition, setCondition] = useState("");
   const [group, choose] = useState(""),
     [filter, setFilter] = useState(""),
     [sort, order] = useState(""),
@@ -164,8 +249,15 @@ export function Market({
     items.map((i) => (lab ? i.audience || i.category : i.category)),
   );
   const brands = lab ? [] : unique(items.map((i) => i.manufacturer)).sort();
+  const healthGroups = lab
+    ? []
+    : unique(items.map((i) => i.health_group)).sort((a, b) =>
+        a.localeCompare(b),
+      );
+  const health = healthGroups.includes(condition) ? condition : "";
   const matching = items.filter(
     (i) =>
+      (!health || health === i.health_group) &&
       (!group || group === (lab ? i.audience || i.category : i.category)) &&
       (!brand || brand === i.manufacturer) &&
       [
@@ -173,6 +265,7 @@ export function Market({
         i.generic_name,
         i.manufacturer,
         i.category,
+        i.health_group,
         i.sku,
         i.sample_type,
         i.audience,
@@ -259,6 +352,7 @@ export function Market({
   const goAccount = (target) => authorize(() => go(target));
   const reset = () => {
     choose("");
+    setCondition("");
     setBrand("");
     setFilter("");
     onQuery("");
@@ -313,13 +407,8 @@ export function Market({
                 </>
               ) : (
                 <>
-                  <button onClick={() => authorize(() => upload(true))}>
-                    <FileUp />
-                    Upload prescription
-                  </button>
-                  <button onClick={() => goAccount("orders")}>
-                    <Truck />
-                    Track orders
+                  <button onClick={() => goAccount("wishlist")}>
+                    <Heart /> Wishlist
                   </button>
                   <button onClick={() => goAccount("cart")}>
                     <ShoppingBag />
@@ -337,6 +426,18 @@ export function Market({
         </div>
       </div>
       <div className="shop-wrap">
+        {!lab && (
+          <PharmacyBrowse
+            groups={healthGroups}
+            active={health}
+            change={(value) => {
+              reset();
+              setCondition(value);
+            }}
+            upload={() => authorize(() => upload(true))}
+            account={goAccount}
+          />
+        )}
         <div className="market-tools">
           <div className="shop-tabs">
             {options.map(([k, title]) => (
@@ -399,10 +500,10 @@ export function Market({
                 ? filter === "packages"
                   ? "Health checkups"
                   : "Available tests & checkups"
-                : "Shop medicines & essentials")}{" "}
+                : health || "Shop medicines & essentials")}{" "}
             <span>({matching.length})</span>
           </h2>
-          {(group || query || filter || brand) && (
+          {(health || group || query || filter || brand) && (
             <button onClick={reset}>Clear filters</button>
           )}
         </div>
@@ -472,6 +573,13 @@ export function Market({
                     {i.home_delivery ? <Truck /> : <Store />}
                     {i.home_delivery ? "Delivery or pickup" : "Clinic pickup"}
                   </span>
+                  {i.sellable_stock > 0 && (
+                    <span className="ph-stock">
+                      {i.sellable_stock <= 5
+                        ? "Only " + i.sellable_stock + " left"
+                        : "In stock"}
+                    </span>
+                  )}
                 </div>
               )}
               <div className="shop-bottom">
